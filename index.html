@@ -1,0 +1,2010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RICE Prioritization Planner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+	
+    <style>
+        /* --- Core Styling & Design Tokens --- */
+        :root {
+            /* Dark theme is the default palette */
+            --bg-page: #14141A;
+            --surface-card: #1E1E26;
+            --surface-primary: #1A1A22;
+            --surface-secondary: #24242E;
+            --surface-tertiary: #2E2E38;
+
+            --text-primary: #ECECE9;
+            --text-secondary: #9A9AA2;
+            --text-tertiary: #6E6E76;
+
+            --border-light: rgba(255,255,255,0.08);
+            --border-medium: rgba(255,255,255,0.14);
+            --border-strong: rgba(255,255,255,0.22);
+
+            --green-surface: #1C3119;
+            --green-text: #8FCB5C;
+            --green-border: #34552B;
+            --green-dot: #5A9E1E;
+
+            --amber-surface: #382C12;
+            --amber-text: #F0B93D;
+            --amber-border: #5C481C;
+
+            --red-surface: #391D1D;
+            --red-text: #E78A88;
+            --red-border: #5C2C2C;
+
+            --slate-surface: #1B2A3B;
+            --slate-text: #8FB8E8;
+
+            /* Solid-fill accent pair (buttons, dots, bars) kept distinct from
+               --text-primary so these stay readable when text color inverts */
+            --ink: #ECECE9;
+            --ink-contrast: #14141A;
+
+            --sidebar-width: 260px;
+            --sidebar-width-collapsed: 76px;
+
+            --ease-default: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+            --ease-micro: cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* --- Light Mode System Overrides --- */
+        body.light-theme {
+            --bg-page: #F5F4F0;
+            --surface-card: #FFFFFF;
+            --surface-primary: #FFFFFF;
+            --surface-secondary: #F0EFEA;
+            --surface-tertiary: #E8E7E2;
+
+            --text-primary: #111110;
+            --text-secondary: #6B6B68;
+            --text-tertiary: #9B9B97;
+
+            --border-light: rgba(17,17,16,0.08);
+            --border-medium: rgba(17,17,16,0.15);
+            --border-strong: rgba(17,17,16,0.25);
+
+            --green-surface: #EAF3DE;
+            --green-text: #3B6D11;
+            --green-border: #C0DD97;
+            --green-dot: #5A9E1E;
+
+            --amber-surface: #FEF3DC;
+            --amber-text: #9A5C0A;
+            --amber-border: #F5C842;
+
+            --red-surface: #FCECEA;
+            --red-text: #9B2B2B;
+            --red-border: #E8A09E;
+
+            --slate-surface: #EBF0F8;
+            --slate-text: #2C5282;
+
+            --ink: #111110;
+            --ink-contrast: #FFFFFF;
+        }
+
+        /* Smooth transition when flipping the theme switch */
+        body {
+            transition: background-color 200ms ease, color 200ms ease;
+        }
+        aside, section, .card, table {
+            transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4, .font-heading {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        /* --- Sidebar Navigation --- */
+        aside {
+            display: flex;
+            flex-direction: column;
+            width: var(--sidebar-width);
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background-color: var(--surface-primary);
+            border-right: 1px solid var(--border-light);
+            z-index: 100;
+            overflow: hidden;
+            transition: width 220ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        aside.collapsed {
+            width: var(--sidebar-width-collapsed);
+        }
+		aside.collapsed ~ main {
+			margin-left: var(--sidebar-width-collapsed);
+		}
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 24px 16px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        aside.collapsed .sidebar-header {
+            justify-content: center;
+            flex-direction: column;
+            gap: 14px;
+            padding: 20px 8px;
+        }
+
+        .sidebar-collapse-btn {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 0;
+            transition: background 150ms var(--ease-micro), color 150ms var(--ease-micro);
+        }
+        .sidebar-collapse-btn:hover {
+            background-color: var(--surface-secondary);
+            color: var(--text-primary);
+        }
+        #collapse-icon {
+            transition: transform 220ms var(--ease-default);
+        }
+        aside.collapsed #collapse-icon {
+            transform: rotate(180deg);
+        }
+
+        .sidebar-mini-logo {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+        }
+        aside.collapsed .sidebar-mini-logo {
+            display: flex;
+        }
+
+        /* Hide nav/utility labels and collapse the header text when the sidebar is collapsed */
+        aside.collapsed .collapse-hide {
+            display: none;
+        }
+        aside.collapsed .nav-item,
+        aside.collapsed .utility-row {
+            justify-content: center;
+            padding: 10px 0;
+        }
+        aside.collapsed .nav-item svg,
+        aside.collapsed .utility-row svg {
+            flex-shrink: 0;
+        }
+
+        .sidebar-header h1 {
+			font-size: 15px;
+			font-weight: 700;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			max-width: 180px; /* adjust to fit your sidebar comfortably */
+		}
+
+        .sidebar-header p {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .sidebar-nav {
+            padding: 16px 0;
+            flex-grow: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: background 150ms ease, color 150ms ease;
+        }
+        .nav-item svg {
+            opacity: 0.65;
+            flex-shrink: 0;
+        }
+        .nav-item.active {
+            background-color: var(--surface-secondary);
+            color: var(--text-primary);
+            font-weight: 480;
+        }
+        .nav-item.active svg {
+            opacity: 1;
+        }
+
+        .nav-item:hover {
+            background-color: var(--surface-secondary);
+            color: var(--text-primary);
+        }
+
+
+        /* --- Main App Container --- */
+        main {
+            margin-left: var(--sidebar-width);
+            flex-grow: 1;
+            padding: 48px 40px;
+            min-height: 100vh;
+            position: relative;
+            transition: margin-left 220ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .view-panel {
+            display: none;
+            opacity: 0;
+            transform: translateY(12px);
+        }
+
+        .view-panel.active {
+            display: block;
+            animation: viewEnter 300ms var(--ease-default) forwards;
+        }
+
+        @keyframes viewEnter {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .view-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        .view-title h2 {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        /* --- Shared UI Elements --- */
+        .btn {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 150ms var(--ease-micro);
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .btn-primary { background-color: var(--ink); color: var(--ink-contrast); }
+        .btn-primary:hover { background-color: #2a2a28; }
+        
+        .btn-secondary { background-color: var(--surface-card); border-color: var(--border-medium); color: var(--text-primary); }
+        .btn-secondary:hover { background-color: var(--surface-secondary); }
+
+        .btn-destructive { background-color: var(--red-surface); border-color: var(--red-border); color: var(--red-text); }
+        .btn-destructive:hover { background-color: #f7deda; }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+        .form-group label {
+            display: block;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+        }
+        .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+            background-color: var(--surface-card);
+            border: 1px solid var(--border-medium);
+            border-radius: 8px;
+            color: var(--text-primary);
+            transition: border-color 150ms var(--ease-micro);
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--text-primary);
+        }
+
+        .card {
+            background-color: var(--surface-card);
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+            transition: box-shadow 200ms var(--ease-micro), border-color 200ms var(--ease-micro);
+        }
+        .card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .badge {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        .badge-neutral { background-color: var(--surface-secondary); color: var(--text-secondary); }
+        .badge-success { background-color: var(--green-surface); color: var(--green-text); border: 1px solid var(--green-border); }
+        .badge-warning { background-color: var(--amber-surface); color: var(--amber-text); border: 1px solid var(--amber-border); }
+
+        /* --- Stage Specific Views Layouts --- */
+        
+        /* Setup / Welcome Workspace Split */
+        .setup-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 48px;
+        }
+
+        /* Backlog Layout */
+        .backlog-wrapper {
+            max-width: 800px;
+        }
+        .backlog-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 24px;
+            margin-bottom: 32px;
+        }
+        .backlog-item-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .backlog-item-info h4 { font-size: 14px; font-weight: 700; }
+        .backlog-item-info p { font-size: 13px; color: var(--text-secondary); margin-top: 2px;}
+        .backlog-item-actions { display: flex; gap: 8px; align-items: center; }
+
+        /* Sprint Builder Component Layout */
+        .sprint-builder-grid {
+            display: grid;
+            grid-template-columns: 6fr 4fr;
+            gap: 32px;
+            height: calc(100vh - 160px);
+        }
+        .sb-panel-left, .sb-panel-right {
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+        .sb-item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .sb-card.selected {
+            border-color: var(--text-primary);
+        }
+        .sb-card-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .slider-group {
+            margin-bottom: 20px;
+        }
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        .slider-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .slider-wrapper input[type="range"] {
+            flex-grow: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 4px;
+            background: var(--surface-tertiary);
+            border-radius: 2px;
+            outline: none;
+        }
+        .slider-wrapper input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--ink);
+            border: 2px solid var(--ink-contrast);
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            transition: transform 100ms var(--ease-micro);
+        }
+        .slider-wrapper input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        .slider-val {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            width: 40px;
+            text-align: right;
+        }
+        
+        .rice-output-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-light);
+        }
+        .rice-score-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+            transition: opacity 80ms ease;
+        }
+
+        /* Capacity Tracking Element */
+        .capacity-widget {
+            background-color: var(--surface-card);
+            position: sticky;
+            top: 0;
+        }
+        .capacity-bar-bg {
+            background-color: var(--surface-tertiary);
+            height: 12px;
+            border-radius: 6px;
+            margin: 16px 0;
+            overflow: hidden;
+        }
+        .capacity-bar-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--ink);
+            transition: width 250ms var(--ease-default), background-color 200ms var(--ease-micro);
+        }
+        .capacity-status-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .saved-sprints-archive {
+            margin-top: 32px;
+        }
+        .archive-sprint-card {
+            background-color: var(--surface-secondary);
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: grab;
+        }
+
+        /* Roadmap View Style */
+        .roadmap-timeline {
+            position: relative;
+            max-width: 900px;
+            margin: 48px auto;
+            padding: 20px 0;
+        }
+        .roadmap-timeline::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 2px;
+            background-color: var(--ink);
+            transform: translateX(-50%);
+        }
+		.roadmap-timeline.is-empty::before {
+			display: none;
+		}
+		.roadmap-timeline .empty-state {
+			margin-top: 120px;
+		}
+        .timeline-node {
+            display: flex;
+            justify-content: flex-end;
+            padding-right: 50%;
+            position: relative;
+            margin-bottom: 32px;
+            width: 100%;
+        }
+        .timeline-node:nth-child(even) {
+            justify-content: flex-start;
+            padding-left: 50%;
+            padding-right: 0;
+        }
+        .timeline-node::after {
+            content: '';
+            position: absolute;
+            top: 24px;
+            left: 50%;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: var(--ink);
+            border: 4px solid var(--bg-page);
+            transform: translateX(-50%);
+            z-index: 2;
+        }
+        .timeline-card {
+            width: 85%;
+            margin: 0 24px;
+            cursor: pointer;
+        }
+        .expanded-items-list {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-light);
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* Matrix Comparison View Table styles */
+        .matrix-table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: var(--surface-card);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+        .matrix-table th, .matrix-table td {
+            padding: 14px 16px;
+            text-align: left;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border-light);
+        }
+        .matrix-table th {
+            background-color: var(--surface-secondary);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        /* Modal Structure Architecture */
+        .modal-backdrop {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0,0,0,0.35);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 200ms var(--ease-micro);
+        }
+        .modal-backdrop.active {
+            display: flex;
+            opacity: 1;
+        }
+        .modal-content {
+            background-color: var(--surface-card);
+            border-radius: 20px;
+            padding: 24px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.12);
+            transform: translateY(12px);
+            transition: transform 300ms var(--ease-default);
+        }
+        .modal-backdrop.active .modal-content {
+            transform: translateY(0);
+        }
+
+        /* Guided Walkthrough Tooltips Styling System */
+        .tour-tooltip {
+            position: absolute;
+            background: var(--ink);
+            color: var(--ink-contrast);
+            padding: 16px;
+            border-radius: 12px;
+            width: 260px;
+            z-index: 2000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: none;
+            pointer-events: auto;
+        }
+        .tour-tooltip h5 { font-family: 'Plus Jakarta Sans'; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+        .tour-tooltip p { font-family: 'Outfit'; font-size: 12px; font-weight: 400; opacity: 0.85; margin-bottom: 12px; }
+        .tour-actions { display: flex; justify-content: space-between; align-items: center; }
+        .tour-actions span { font-size: 11px; cursor: pointer; opacity: 0.6; }
+        .tour-actions .btn { padding: 4px 10px; font-size: 11px; background: var(--ink-contrast); color: var(--ink); }
+
+        .pulse-ring {
+            position: absolute;
+            border: 2px solid var(--amber-border);
+            border-radius: 8px;
+            pointer-events: none;
+            z-index: 1999;
+            animation: pulseAnimation 1.2s infinite;
+            display: none;
+        }
+        @keyframes pulseAnimation {
+            0% { box-shadow: 0 0 0 0 rgba(245, 200, 66, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(245, 200, 66, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 200, 66, 0); }
+        }
+
+        /* Empty System States formatting view Layouts */
+        .empty-state {
+            text-align: center;
+            padding: 48px;
+            color: var(--text-secondary);
+        }
+        .empty-state p { font-size: 14px; margin-bottom: 16px; }
+
+        /* Document view standard formatting rules Layouts */
+        .doc-sprint-section {
+            margin-bottom: 40px;
+            border-bottom: 1px solid var(--border-light);
+            padding-bottom: 24px;
+        }
+        .doc-item-row {
+            padding: 12px 0;
+            border-top: 1px dotted var(--border-light);
+        }
+
+        /* --- PDF & Print Stylesheet Configuration --- */
+        @media print {
+			aside, .btn, .view-header, .sidebar-footer, .help-trigger { display: none !important; }
+			main { margin-left: 0 !important; padding: 0 !important; }
+			.view-panel { display: none !important; }
+			.view-panel.active { display: block !important; opacity: 1 !important; }
+			body { background: #FFF !important; color: #000 !important; }
+			.card { box-shadow: none !important; border: 1px solid #ccc !important; background: #FFF !important; }
+		}
+		
+		/* --- Sidebar Utilities UI additions --- */
+        .sidebar-utilities {
+            padding: 16px;
+            border-top: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .utility-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: background 150ms var(--ease-micro), color 150ms var(--ease-micro);
+        }
+        .utility-row:hover {
+            background-color: var(--surface-secondary);
+            color: var(--text-primary);
+        }
+        .utility-row svg {
+            opacity: 0.7;
+        }
+        .utility-row.reset-trigger:hover {
+            background-color: var(--red-surface);
+            color: var(--red-text);
+        }
+        
+        /* --- Uniform Sidebar Footer (Matches Utilities Exactly) --- */
+        .sidebar-footer-uniform {
+            padding: 16px;
+            border-top: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: auto;
+        }
+
+        .creator-row a {
+            color: inherit;
+            font-weight: 600;
+            text-decoration: none;
+            border-bottom: 1px dashed var(--border-strong);
+        }
+        .creator-row a:hover {
+            color: var(--text-primary);
+            border-bottom-style: solid;
+        }
+    </style>
+</head>
+<body>
+
+    <aside id="sidebar">
+        <div class="sidebar-header">
+            <div class="header-text-group collapse-hide">
+                <h1 id="sb-project-name">My Workspace</h1>
+                <p id="sb-project-desc">RICE Prioritization Suite</p>
+            </div>
+            <div class="sidebar-mini-logo">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            </div>
+            <button type="button" class="sidebar-collapse-btn" onclick="toggleSidebarCollapse()" title="Collapse/Expand Menu" aria-label="Collapse/Expand Menu">
+                <svg id="collapse-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="11 17 6 12 11 7"/><line x1="18" y1="19" x2="18" y2="5"/></svg>
+            </button>
+        </div>
+
+
+        <nav class="sidebar-nav">
+            <div class="nav-item active" onclick="switchView('setup-view', this)" id="step-nav-setup" title="Project Setup">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span class="collapse-hide">Project Setup</span>
+            </div>
+            <div class="nav-item" onclick="switchView('backlog-view', this)" id="step-nav-backlog" title="Backlog Builder">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                <span class="collapse-hide">Backlog Builder</span>
+            </div>
+            <div class="nav-item" onclick="switchView('builder-view', this)" id="step-nav-builder" title="Sprint Builder">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+                <span class="collapse-hide">Sprint Builder</span>
+            </div>
+            <div class="nav-item" onclick="switchView('roadmap-view', this)" id="step-nav-roadmap" title="Roadmap View">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l6 3 6-3v13l-6 3-6-3z"/><polyline points="9 5 3 8 3 21 9 18"/><line x1="15" y1="8" x2="15" y2="21"/></svg>
+                <span class="collapse-hide">Roadmap View</span>
+            </div>
+            <div class="nav-item" onclick="switchView('document-view', this)" title="Full Document">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span class="collapse-hide">Full Document</span>
+            </div>
+            <div class="nav-item" onclick="switchView('matrix-view', this)" title="Matrix Table">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+                <span class="collapse-hide">Matrix Table</span>
+            </div>
+        </nav>
+        
+        <div class="sidebar-utilities" id="step-sidebar-utilities">
+            <label class="utility-row" title="Hides short descriptions in the table to give you a clean, high-density view of your scores.">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span class="collapse-hide" style="margin-right: 8px;">Compact Matrix Mode</span>
+                <input type="checkbox" id="setting-hide-desc" style="margin-left: auto;" onchange="renderMatrixTable(); renderDocumentView();">
+            </label>
+
+            <div class="utility-row" onclick="triggerExportJSON()" title="Downloads a tiny backup file of your workspace to your computer. Use this to save your progress or share your roadmap.">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span class="collapse-hide">Backup Project</span>
+            </div>
+
+            <div class="utility-row" onclick="document.getElementById('import-file').click()" title="Upload a previously saved backup file to instantly restore your features, scores, and sprints.">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span class="collapse-hide">Restore Backup</span>
+            </div>
+            <input type="file" id="import-file" style="display:none" onchange="triggerImportJSON(event)">
+
+            <div class="utility-row reset-trigger" title="Reset the workspace and start afresh" onclick="resetWorkspace()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <span class="collapse-hide">Reset Workspace</span>
+            </div>
+            
+            <div class="utility-row" title="Switch between light and dark modes" onclick="toggleThemeMode()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                <span class="collapse-hide">Switch Theme Look</span>
+            </div>
+        </div>
+
+        <div class="sidebar-footer-uniform">
+            <div class="utility-row" onclick="startTour(true)" title="Quick Tour Guide">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span class="collapse-hide">Quick Tour Guide</span>
+            </div>
+
+            <div class="utility-row creator-row" title="Crafted by COTworks">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span class="collapse-hide">Crafted by <a href="https://crypticot.github.io/cotworks-portfolio/" target="_blank" onclick="event.stopPropagation();">COTworks</a></span>
+            </div>
+        </div>
+    </aside>
+
+    <main>
+        
+        <section id="setup-view" class="view-panel active">
+            <div class="view-header">
+                <div class="view-title">
+                    <h2>Project Setup</h2>
+                </div>
+            </div>
+            <div class="setup-grid">
+                <div class="card">
+                    <div class="form-group">
+                        <label>Product / Project Name</label>
+                        <input type="text" id="setup-name" class="form-control" placeholder="COTworks Website Build" oninput="syncSetupData()">
+                    </div>
+                    <div class="form-group">
+                        <label>Short Description</label>
+                        <textarea id="setup-desc" class="form-control" rows="3" placeholder="Strategic priority scoring matrix for Q1" oninput="syncSetupData()"></textarea>
+                    </div>
+                    <div class="form-group" id="step-capacity-input">
+                        <label>Total Sprint Capacity (Points)</label>
+                        <input type="number" id="setup-capacity" class="form-control" value="15" onchange="verifyCapacityAdjustment()">
+                    </div>
+                </div>
+                
+                <div class="card summary-dashboard-card">
+                    <h3 style="font-size:14px; margin-bottom:12px;">Workspace Overview</h3>
+                    <p style="font-size:13px; color:var(--text-secondary); line-height:1.5; margin-bottom:20px;">
+                        Welcome to your roadmap engine! Fill out your project's core details on the left, add features in the <strong>Backlog Builder</strong>, and use the <strong>Sprint Builder</strong> to automatically figure out what is most important to work on first.
+                    </p>
+                    <div class="stat-mini-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div style="background: var(--surface-secondary); padding: 12px; border-radius: 8px;">
+                            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary);">Backlog Items</div>
+                            <div id="stat-count-items" style="font-family: 'Plus Jakarta Sans'; font-size: 20px; font-weight: 700; margin-top: 4px;">0</div>
+                        </div>
+                        <div style="background: var(--surface-secondary); padding: 12px; border-radius: 8px;">
+                            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary);">Saved Sprints</div>
+                            <div id="stat-count-sprints" style="font-family: 'Plus Jakarta Sans'; font-size: 20px; font-weight: 700; margin-top: 4px;">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="backlog-view" class="view-panel">
+            <div class="view-header">
+                <div class="view-title">
+                    <h2>Backlog Builder</h2>
+                </div>
+                <button class="btn btn-primary" id="lock-backlog-btn" onclick="toggleBacklogLock()">Lock Backlog</button>
+            </div>
+            <div class="backlog-wrapper">
+                <div class="card" id="step-backlog-form" style="margin-bottom:24px;">
+                    <h3 style="font-size:14px; margin-bottom:16px;">Create Backlog Item</h3>
+                    <div style="display:grid; grid-template-columns: 2fr 1fr; gap:16px; margin-bottom:16px;">
+                        <input type="text" id="item-name" class="form-control" placeholder="Item/Feature Name">
+                        <input type="number" id="item-effort" class="form-control" placeholder="Effort Points (eg. 5)">
+                    </div>
+                    <div class="form-group">
+                        <input type="text" id="item-desc" class="form-control" placeholder="Brief summary or feature details (optional)">
+                    </div>
+                    <button class="btn btn-secondary" onclick="addBacklogItem()">Add Item</button>
+                </div>
+
+                <div id="backlog-list-container" class="backlog-list">
+                    </div>
+            </div>
+        </section>
+
+		<section id="builder-view" class="view-panel">
+			<div class="view-header">
+				<div class="view-title">
+					<h2>Sprint Builder</h2>
+				</div>
+			</div>
+
+			<div class="sprint-builder-grid">
+				<div class="sb-panel-left">
+					<div id="sb-items-target" class="sb-item-list">
+					</div>
+				</div>
+						
+				<div class="sb-panel-right">
+					<div class="card capacity-widget" id="step-capacity-bar">
+						<div class="form-group">
+							<label>Current Sprint Name</label>
+							<input type="text" id="active-sprint-name" class="form-control" value="Sprint 1: ">
+						</div>
+						
+						<div class="capacity-status-text">
+							<span>Sprint Velocity Cap</span>
+							<span id="capacity-numerical-ratio">0 / 15 pts</span>
+						</div>
+						<div class="capacity-bar-bg">
+							<div id="capacity-fill-bar" class="capacity-bar-fill"></div>
+						</div>
+						<div id="capacity-buffer-callout" style="font-size:12px; margin-bottom:20px; color:var(--text-secondary);">
+							Remaining Capacity: 15 points available
+						</div>
+
+						<button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="saveActiveSprintCycle()">Save Sprint</button>
+					</div>
+
+					<div class="saved-sprints-archive">
+						<h4 style="font-size:11px; text-transform:uppercase; color:var(--text-secondary); margin-bottom:12px;">Past Sprints and Archives</h4>
+						<div id="archived-sprints-list">
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+        <section id="roadmap-view" class="view-panel">
+            <div class="view-header">
+                <div class="view-title">
+                    <h2>Roadmap View</h2>
+                </div>
+				
+                <div style="display:flex; gap:12px;">
+					<button class="btn btn-secondary" onclick="downloadRoadmapPNG()">Download PNG</button>
+					<button class="btn btn-secondary" onclick="downloadViewAsPDF('roadmap-timeline-container', 'roadmap')">Download PDF</button>
+				</div>
+            </div>
+            <div id="roadmap-timeline-container" class="roadmap-timeline">
+                </div>
+        </section>
+
+        <section id="document-view" class="view-panel">
+            <div class="view-header">
+                <div class="view-title">
+                    <h2 id="doc-project-title">Project Blueprint</h2>
+                    <p id="doc-project-desc-sub" style="font-size:14px; color:var(--text-secondary); margin-top:4px;"></p>
+                </div>
+                <button class="btn btn-primary" onclick="downloadViewAsPDF('document-layout-target', 'document')">Download PDF</button>
+            </div>
+            <div id="document-layout-target" class="card" style="padding:40px; box-shadow:none; border-color:var(--border-medium);">
+                </div>
+        </section>
+
+        <section id="matrix-view" class="view-panel">
+            <div class="view-header">
+                <div class="view-title">
+                    <h2>Matrix Analytics Table</h2>
+                </div>
+                <button class="btn btn-secondary" onclick="downloadViewAsPDF('matrix-view', 'matrix')">Export PDF</button>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="matrix-table">
+                    <thead>
+                        <tr>
+                            <th onclick="sortMatrix('name')">Item Name</th>
+                            <th onclick="sortMatrix('reach')">Reach (R)</th>
+                            <th onclick="sortMatrix('impact')">Impact (I)</th>
+                            <th onclick="sortMatrix('confidence')">Confidence (C)</th>
+                            <th onclick="sortMatrix('effort')">Effort (E)</th>
+                            <th onclick="sortMatrix('score')">RICE Score</th>
+                            <th onclick="sortMatrix('allocation')">Sprint Assignment</th>
+                        </tr>
+                    </thead>
+                    <tbody id="matrix-tbody-target">
+                        </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <div id="app-modal" class="modal-backdrop" onclick="closeModalWindow(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h3 id="modal-title" style="font-size:18px; margin-bottom:12px;">Notification</h3>
+            <div id="modal-body" style="font-size:14px; color:var(--text-secondary); margin-bottom:24px; line-height:1.5;"></div>
+            <div id="modal-actions" style="display:flex; justify-content:flex-end; gap:12px;">
+                </div>
+        </div>
+    </div>
+
+    <div id="tour-tooltip-box" class="tour-tooltip">
+        <h5 id="tour-title">Quick Tour</h5>
+        <p id="tour-desc">Loading tour instructions...</p>
+        <div class="tour-actions">
+            <span onclick="endTour(false)">Skip Tour</span>
+            <button class="btn" id="tour-next-btn" onclick="advanceTourSequence()">Next Step</button>
+        </div>
+    </div>
+    <div id="pulse-ring-element" class="pulse-ring"></div>
+
+    <script>
+		// ==========================================
+		// UTILITY FUNCTIONS
+		// ==========================================
+
+		function calculateRICEScore(r, i, c, e) {
+			if (e === 0) return 0;
+			return parseFloat(((r * i * (c / 100)) / e).toFixed(2));
+		}
+
+		function getRiceScoreColor(score) {
+			if (score >= 10) return 'var(--green-text)';
+			if (score >= 6)  return 'var(--text-primary)';
+			if (score >= 3)  return 'var(--amber-text)';
+			return 'var(--red-text)';
+		}
+
+		function downloadViewAsPDF(containerId, filename) {
+			const target = document.getElementById(containerId);
+			if (!target) return;
+			html2canvas(target, { scale: 2, useCORS: true }).then(canvas => {
+				const { jsPDF } = window.jspdf;
+				const pdf = new jsPDF({
+					orientation: canvas.width > canvas.height ? 'landscape' : 'portrait',
+					unit: 'px',
+					format: [canvas.width / 2, canvas.height / 2]
+				});
+				pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, canvas.width / 2, canvas.height / 2);
+				pdf.save((workspaceState.projectName || filename) + '.pdf');
+			});
+		}
+
+		function downloadRoadmapPNG() {
+			const target = document.getElementById('roadmap-timeline-container');
+			if (!target) return;
+			html2canvas(target, { scale: 2, useCORS: true }).then(canvas => {
+				const link = document.createElement('a');
+				link.download = (workspaceState.projectName || 'roadmap') + '-roadmap.png';
+				link.href = canvas.toDataURL('image/png');
+				link.click();
+			});
+		}
+
+
+		// ==========================================
+		// APP STATE
+		// ==========================================
+
+		let workspaceState = {
+			projectName: "My Core Roadmap Strategy",
+			projectDesc: "H2 prioritization and optimization metrics workspace.",
+			capacityConstraint: 15,
+			backlogLocked: false,
+			items: [],
+			sprints: [],
+			matrixSortField: 'score'
+		};
+
+		let currentTourStep = 0;
+
+		const tourStepsDefinition = [
+			{ elementId: 'step-nav-setup',         title: '1. Name your workspace',          desc: 'Start by giving your project a clear name and goal. This name stays visible at the top of your screen so you always know which product map you are working on.' },
+			{ elementId: 'step-capacity-input',    title: '2. Set your team\'s workload cap', desc: 'Decide the total effort points your team can realistically finish in one sprint. This prevents you from accidentally over-scheduling work later on.' },
+			{ elementId: 'step-nav-backlog',       title: '3. Dump your ideas here',          desc: 'List all your feature ideas and assign them an initial effort score before doing any math. Think of this as your master messy task list.' },
+			{ elementId: 'step-nav-builder',       title: '4. Score priorities and budgets',  desc: 'Use the sliders to watch priority scores calculate in real time. A visual bar watches your capacity so you never over-promise work.' },
+			{ elementId: 'step-sidebar-utilities', title: '5. Save progress and settings',    desc: 'Use these sidebar rows to save backup files, load old plans, change views, or reset your workspace.' }
+		];
+
+
+		// ==========================================
+		// BOOT SEQUENCE
+		// ==========================================
+
+		window.addEventListener('DOMContentLoaded', () => {
+			// Apply saved theme before anything renders
+			const savedTheme = localStorage.getItem('THEME_PREFERENCE_SETTING');
+			if (savedTheme === 'LIGHT') document.body.classList.add('light-theme');
+
+			// Apply saved sidebar state
+			if (localStorage.getItem('SIDEBAR_COLLAPSED_STATE') === 'TRUE') {
+				document.getElementById('sidebar').classList.add('collapsed');
+			}
+
+			loadWorkspaceState();
+			startTour(false);
+		});
+
+
+		// ==========================================
+		// PERSISTENCE: SAVE & LOAD
+		// ==========================================
+
+		function saveWorkspaceState() {
+			localStorage.setItem('RICE_WORKSPACE_DATA_SNAPSHOT', JSON.stringify(workspaceState));
+			syncSidebarHeaderElements();
+			if (document.getElementById('stat-count-items')) {
+				document.getElementById('stat-count-items').innerText = workspaceState.items.length;
+			}
+			if (document.getElementById('stat-count-sprints')) {
+				document.getElementById('stat-count-sprints').innerText = workspaceState.sprints.length;
+			}
+		}
+
+		function loadWorkspaceState() {
+			const rawData = localStorage.getItem('RICE_WORKSPACE_DATA_SNAPSHOT');
+			if (rawData) {
+				try {
+					workspaceState = JSON.parse(rawData);
+				} catch(e) {
+					console.error('Failed to parse workspace state:', e);
+				}
+			}
+
+			document.getElementById('setup-name').value     = workspaceState.projectName        || '';
+			document.getElementById('setup-desc').value     = workspaceState.projectDesc        || '';
+			document.getElementById('setup-capacity').value = workspaceState.capacityConstraint || 15;
+
+			if (document.getElementById('stat-count-items')) {
+				document.getElementById('stat-count-items').innerText = workspaceState.items ? workspaceState.items.length : 0;
+			}
+			if (document.getElementById('stat-count-sprints')) {
+				document.getElementById('stat-count-sprints').innerText = workspaceState.sprints ? workspaceState.sprints.length : 0;
+			}
+
+			syncSidebarHeaderElements();
+			if (typeof renderBacklogList         === 'function') renderBacklogList();
+			if (typeof renderSprintBuilderView   === 'function') renderSprintBuilderView();
+			if (typeof renderRoadmapTimeline     === 'function') renderRoadmapTimeline();
+			if (typeof renderDocumentView        === 'function') renderDocumentView();
+			if (typeof renderMatrixTable         === 'function') renderMatrixTable();
+		}
+
+		function syncSidebarHeaderElements() {
+			const sbName = document.getElementById('sb-project-name');
+			const sbDesc = document.getElementById('sb-project-desc');
+			if (sbName) sbName.innerText = workspaceState.projectName || 'Unnamed Workspace';
+			if (sbDesc) sbDesc.innerText = workspaceState.projectDesc || 'No description added.';
+		}
+
+
+		// ==========================================
+		// NAVIGATION
+		// ==========================================
+
+		function switchView(viewId, elementTrigger) {
+			document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+			document.querySelectorAll('.view-panel').forEach(panel => panel.classList.remove('active'));
+
+			const activePanel = document.getElementById(viewId);
+			if (activePanel) activePanel.classList.add('active');
+
+			if (elementTrigger) {
+				elementTrigger.classList.add('active');
+			} else {
+				const fallbackId = 'step-nav-' + viewId.replace('-view', '');
+				const fallbackEl = document.getElementById(fallbackId);
+				if (fallbackEl) fallbackEl.classList.add('active');
+			}
+
+			if (viewId === 'builder-view'  && typeof renderSprintBuilderView === 'function') renderSprintBuilderView();
+			if (viewId === 'roadmap-view'  && typeof renderRoadmapTimeline   === 'function') renderRoadmapTimeline();
+			if (viewId === 'document-view' && typeof renderDocumentView      === 'function') renderDocumentView();
+			if (viewId === 'matrix-view'   && typeof renderMatrixTable       === 'function') renderMatrixTable();
+		}
+
+
+		// ==========================================
+		// STAGE 1: PROJECT SETUP
+		// ==========================================
+
+		function syncSetupData() {
+			workspaceState.projectName = document.getElementById('setup-name').value;
+			workspaceState.projectDesc = document.getElementById('setup-desc').value;
+			saveWorkspaceState();
+		}
+
+		function verifyCapacityAdjustment() {
+			const targetVal = parseInt(document.getElementById('setup-capacity').value) || 15;
+
+			const violationSprints = workspaceState.sprints.filter(s => {
+				const totalPoints = s.allocatedItemIds.reduce((acc, itemId) => {
+					const match = workspaceState.items.find(i => i.id === itemId);
+					return acc + (match ? parseInt(match.effort) || 0 : 0);
+				}, 0);
+				return totalPoints > targetVal;
+			});
+
+			if (violationSprints.length > 0) {
+				openModalWindow(
+					"Capacity Mismatch Warning",
+					`Lowering capacity to ${targetVal} pts will put these existing sprints over budget: ${violationSprints.map(s => s.name).join(', ')}.`,
+					[
+						{ label: "Cancel", classes: "btn-secondary", click: () => {
+							document.getElementById('setup-capacity').value = workspaceState.capacityConstraint;
+							closeModalWindow();
+						}},
+						{ label: "Apply Anyway", classes: "btn-primary", click: () => {
+							workspaceState.capacityConstraint = targetVal;
+							saveWorkspaceState();
+							renderSprintBuilderView();
+							closeModalWindow();
+						}}
+					]
+				);
+			} else {
+				workspaceState.capacityConstraint = targetVal;
+				saveWorkspaceState();
+			}
+		}
+
+
+		// ==========================================
+		// STAGE 2: BACKLOG BUILDER
+		// ==========================================
+
+		function renderBacklogList() {
+			const target = document.getElementById('backlog-list-container');
+			if (!target) return;
+			target.innerHTML = '';
+
+			const lockBtn   = document.getElementById('lock-backlog-btn');
+			const formBlock = document.getElementById('step-backlog-form');
+
+			if (lockBtn && formBlock) {
+				if (workspaceState.backlogLocked) {
+					lockBtn.innerText          = "Unlock Backlog";
+					lockBtn.className          = "btn btn-secondary";
+					formBlock.style.opacity    = "0.5";
+					formBlock.style.pointerEvents = "none";
+				} else {
+					lockBtn.innerText          = "Lock Backlog";
+					lockBtn.className          = "btn btn-primary";
+					formBlock.style.opacity    = "1";
+					formBlock.style.pointerEvents = "auto";
+				}
+			}
+
+			if (workspaceState.items.length === 0) {
+				target.innerHTML = `<div class="empty-state"><p>No items yet. Add your first feature above to get started.</p></div>`;
+				return;
+			}
+
+			const hideDesc = document.getElementById('setting-hide-desc');
+			const shouldHideDesc = hideDesc ? hideDesc.checked : false;
+
+			workspaceState.items.forEach(item => {
+				const card = document.createElement('div');
+				card.className = 'card backlog-item-card';
+				card.innerHTML = `
+					<div class="backlog-item-info">
+						<h4>${item.name}</h4>
+						<p style="${shouldHideDesc ? 'display:none' : ''}">${item.desc || 'No description added.'}</p>
+						<div style="margin-top:6px;">
+							<span class="badge badge-neutral">${item.effort} pts</span>
+							<span class="badge ${item.allocationStatus === 'Backlog' ? 'badge-neutral' : 'badge-success'}">${item.allocationStatus}</span>
+						</div>
+					</div>
+					<div class="backlog-item-actions">
+						<button class="btn btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="triggerEditBacklogItem(${item.id})" ${workspaceState.backlogLocked ? 'disabled' : ''}>Edit</button>
+						<button class="btn btn-destructive" style="padding:4px 8px; font-size:11px;" onclick="triggerDeleteBacklogItem(${item.id})" ${workspaceState.backlogLocked ? 'disabled' : ''}>Delete</button>
+					</div>
+				`;
+				target.appendChild(card);
+			});
+		}
+
+		function addBacklogItem() {
+			const nameEl   = document.getElementById('item-name');
+			const effortEl = document.getElementById('item-effort');
+			const descEl   = document.getElementById('item-desc');
+
+			if (!nameEl.value || !effortEl.value) {
+				openModalWindow("Missing Fields", "Please enter both an item name and an effort point value before adding.", [
+					{ label: "OK", classes: "btn-primary", click: () => closeModalWindow() }
+				]);
+				return;
+			}
+
+			const item = {
+				id:               Date.now(),
+				name:             nameEl.value,
+				desc:             descEl ? descEl.value : '',
+				effort:           parseInt(effortEl.value) || 1,
+				reach:            5,
+				impact:           5,
+				confidence:       50,
+				note:             "",
+				allocationStatus: 'Backlog'
+			};
+
+			workspaceState.items.push(item);
+			saveWorkspaceState();
+			renderBacklogList();
+
+			nameEl.value = '';
+			effortEl.value = '';
+			if (descEl) descEl.value = '';
+		}
+
+		function toggleBacklogLock() {
+			if (workspaceState.backlogLocked) {
+				openModalWindow(
+					"Unlock Backlog?",
+					"Unlocking will let you edit your items. Your existing scores and sprint allocations will stay intact.",
+					[
+						{ label: "Cancel", classes: "btn-secondary", click: () => closeModalWindow() },
+						{ label: "Unlock", classes: "btn-primary", click: () => {
+							workspaceState.backlogLocked = false;
+							saveWorkspaceState();
+							renderBacklogList();
+							closeModalWindow();
+						}}
+					]
+				);
+			} else {
+				workspaceState.backlogLocked = true;
+				saveWorkspaceState();
+				renderBacklogList();
+			}
+		}
+
+		function triggerDeleteBacklogItem(id) {
+			openModalWindow(
+				"Delete Item?",
+				"This will permanently remove the item from your backlog and any sprint it was assigned to.",
+				[
+					{ label: "Cancel", classes: "btn-secondary", click: () => closeModalWindow() },
+					{ label: "Delete", classes: "btn-destructive", click: () => {
+						workspaceState.items = workspaceState.items.filter(i => i.id !== id);
+						workspaceState.sprints.forEach(s => {
+							s.allocatedItemIds = s.allocatedItemIds.filter(itemId => itemId !== id);
+						});
+						saveWorkspaceState();
+						renderBacklogList();
+						closeModalWindow();
+					}}
+				]
+			);
+		}
+
+		function triggerEditBacklogItem(id) {
+			const match = workspaceState.items.find(i => i.id === id);
+			if (!match) return;
+
+			document.getElementById('item-name').value   = match.name;
+			document.getElementById('item-effort').value = match.effort;
+			if (document.getElementById('item-desc')) document.getElementById('item-desc').value = match.desc;
+
+			workspaceState.items = workspaceState.items.filter(i => i.id !== id);
+			saveWorkspaceState();
+			renderBacklogList();
+		}
+
+
+		// ==========================================
+		// STAGE 3: SPRINT BUILDER
+		// ==========================================
+
+		function renderSprintBuilderView() {
+			const listTarget = document.getElementById('sb-items-target');
+			if (!listTarget) return;
+			listTarget.innerHTML = '';
+
+			if (!workspaceState.backlogLocked) {
+				listTarget.innerHTML = `
+					<div class="empty-state">
+						<p>Lock your backlog first before scoring items for a sprint.</p>
+						<button class="btn btn-primary" onclick="switchView('backlog-view', document.getElementById('step-nav-backlog'))">Go to Backlog</button>
+					</div>`;
+				return;
+			}
+
+			if (workspaceState.items.length === 0) {
+				listTarget.innerHTML = `<div class="empty-state"><p>No items in your backlog yet. Add some in the Backlog Builder first.</p></div>`;
+				return;
+			}
+
+			workspaceState.items.forEach(item => {
+				const score = calculateRICEScore(item.reach, item.impact, item.confidence, item.effort);
+				const isActive     = item.allocationStatus === 'Active Workspace Grid';
+				const isArchived   = item.allocationStatus !== 'Backlog' && !isActive;
+
+				const card = document.createElement('div');
+				card.className = `card sb-card ${isActive ? 'selected' : ''}`;
+				card.style.opacity = isArchived ? '0.5' : '1';
+
+				card.innerHTML = `
+					<div class="sb-card-header">
+						<div>
+							<h4 style="font-size:14px; font-weight:700;">${item.name}</h4>
+							<span class="badge badge-neutral" style="margin-top:4px;">Effort: ${item.effort} pts</span>
+							${isArchived ? `<span class="badge badge-success" style="margin-top:4px;">${item.allocationStatus}</span>` : ''}
+						</div>
+						<div style="text-align:right;">
+							<div class="rice-score-display" id="score-val-${item.id}" style="color:${getRiceScoreColor(score)}">${score}</div>
+							<span style="font-size:10px; font-weight:600; text-transform:uppercase; opacity:0.6;">RICE Score</span>
+						</div>
+					</div>
+
+					<div class="slider-group">
+						<div class="slider-header"><span>Reach</span><span id="lbl-reach-${item.id}">${item.reach}/10</span></div>
+						<div class="slider-wrapper"><input type="range" min="1" max="10" value="${item.reach}" oninput="updateLiveSliderMatrixMetrics(${item.id}, 'reach', this.value)"></div>
+					</div>
+					<div class="slider-group">
+						<div class="slider-header"><span>Impact</span><span id="lbl-impact-${item.id}">${item.impact}/10</span></div>
+						<div class="slider-wrapper"><input type="range" min="1" max="10" value="${item.impact}" oninput="updateLiveSliderMatrixMetrics(${item.id}, 'impact', this.value)"></div>
+					</div>
+					<div class="slider-group">
+						<div class="slider-header"><span>Confidence</span><span id="lbl-confidence-${item.id}">${item.confidence}%</span></div>
+						<div class="slider-wrapper"><input type="range" min="10" max="100" step="10" value="${item.confidence}" oninput="updateLiveSliderMatrixMetrics(${item.id}, 'confidence', this.value)"></div>
+					</div>
+
+					<div class="form-group" style="margin-top:12px; margin-bottom:12px;">
+						<input type="text" class="form-control" style="padding:6px 10px; font-size:12px;" placeholder="Add PM notes or tracking details..." value="${item.note || ''}" oninput="updateLiveItemNoteString(${item.id}, this.value)">
+					</div>
+
+					<div style="display:flex; justify-content:flex-end; margin-top:12px;">
+						<button class="btn ${isActive ? 'btn-primary' : 'btn-secondary'}" style="padding:4px 12px; font-size:11px;" onclick="toggleItemSprintSelection(${item.id})" ${isArchived ? 'disabled' : ''}>
+							${isActive ? 'Deselect' : 'Assign to Sprint'}
+						</button>
+					</div>
+				`;
+				listTarget.appendChild(card);
+			});
+
+			recalculateRunningCapacityBarMetricsTrackers();
+			renderArchivedRoadmapBlocksList();
+		}
+
+		function updateLiveSliderMatrixMetrics(itemId, key, val) {
+			const match = workspaceState.items.find(i => i.id === itemId);
+			if (!match) return;
+
+			match[key] = parseInt(val);
+
+			const labelEl = document.getElementById(`lbl-${key}-${itemId}`);
+			if (labelEl) labelEl.innerText = (key === 'confidence') ? `${val}%` : `${val}/10`;
+
+			const freshScore  = calculateRICEScore(match.reach, match.impact, match.confidence, match.effort);
+			const scoreDisplay = document.getElementById(`score-val-${itemId}`);
+			if (scoreDisplay) {
+				scoreDisplay.innerText    = freshScore;
+				scoreDisplay.style.color  = getRiceScoreColor(freshScore);
+			}
+
+			localStorage.setItem('RICE_WORKSPACE_DATA_SNAPSHOT', JSON.stringify(workspaceState));
+		}
+
+		function updateLiveItemNoteString(itemId, val) {
+			const match = workspaceState.items.find(i => i.id === itemId);
+			if (match) {
+				match.note = val;
+				localStorage.setItem('RICE_WORKSPACE_DATA_SNAPSHOT', JSON.stringify(workspaceState));
+			}
+		}
+
+		function toggleItemSprintSelection(itemId) {
+			const match = workspaceState.items.find(i => i.id === itemId);
+			if (!match) return;
+
+			match.allocationStatus = match.allocationStatus === 'Active Workspace Grid' ? 'Backlog' : 'Active Workspace Grid';
+
+			saveWorkspaceState();
+			renderSprintBuilderView();
+		}
+
+		function recalculateRunningCapacityBarMetricsTrackers() {
+			const selected   = workspaceState.items.filter(i => i.allocationStatus === 'Active Workspace Grid');
+			const usedPoints = selected.reduce((acc, curr) => acc + (parseInt(curr.effort) || 0), 0);
+			const maxBudget  = workspaceState.capacityConstraint;
+
+			const ratioLabel    = document.getElementById('capacity-numerical-ratio');
+			const fillBar       = document.getElementById('capacity-fill-bar');
+			const bufferCallout = document.getElementById('capacity-buffer-callout');
+
+			if (!ratioLabel || !fillBar || !bufferCallout) return;
+
+			ratioLabel.innerText = `${usedPoints} / ${maxBudget} pts`;
+
+			const percentage = Math.min((usedPoints / maxBudget) * 100, 100);
+			fillBar.style.width = `${percentage}%`;
+
+			if (usedPoints > maxBudget) {
+				fillBar.style.backgroundColor = 'var(--red-text)';
+				bufferCallout.innerText       = `Over capacity by ${usedPoints - maxBudget} pts.`;
+				bufferCallout.style.color     = 'var(--red-text)';
+			} else if (usedPoints === maxBudget) {
+				fillBar.style.backgroundColor = 'var(--amber-text)';
+				bufferCallout.innerText       = 'Sprint is at full capacity.';
+				bufferCallout.style.color     = 'var(--amber-text)';
+			} else {
+				fillBar.style.backgroundColor = 'var(--ink)';
+				bufferCallout.innerText       = `Available: ${maxBudget - usedPoints} pts remaining.`;
+				bufferCallout.style.color     = 'var(--text-secondary)';
+			}
+		}
+
+		function saveActiveSprintCycle() {
+			const sprintNameInput  = document.getElementById('active-sprint-name');
+			const currentSelected  = workspaceState.items.filter(i => i.allocationStatus === 'Active Workspace Grid');
+
+			if (currentSelected.length === 0) {
+				openModalWindow("No Items Selected", "Assign at least one backlog item to the sprint before saving.", [
+					{ label: "OK", classes: "btn-primary", click: () => closeModalWindow() }
+				]);
+				return;
+			}
+
+			const sprintId   = 'sprint-' + Date.now();
+			const sprintName = (sprintNameInput && sprintNameInput.value.trim())
+				? sprintNameInput.value.trim()
+				: `Sprint ${workspaceState.sprints.length + 1}`;
+
+			const sprint = {
+				id:                sprintId,
+				name:              sprintName,
+				allocatedItemIds:  currentSelected.map(i => i.id)
+			};
+
+			workspaceState.sprints.push(sprint);
+			currentSelected.forEach(i => { i.allocationStatus = sprint.name; });
+
+			saveWorkspaceState();
+
+			if (sprintNameInput) sprintNameInput.value = `Sprint ${workspaceState.sprints.length + 1}: `;
+
+			renderSprintBuilderView();
+		}
+
+		function renderArchivedRoadmapBlocksList() {
+			const target = document.getElementById('archived-sprints-list');
+			if (!target) return;
+			target.innerHTML = '';
+
+			if (workspaceState.sprints.length === 0) {
+				target.innerHTML = `<div style="font-size:12px; color:var(--text-tertiary); padding:12px 0;">No saved sprints yet.</div>`;
+				return;
+			}
+
+			workspaceState.sprints.forEach(sprint => {
+				const block = document.createElement('div');
+				block.className = 'archive-sprint-card';
+				block.setAttribute('draggable', true);
+				block.innerHTML = `
+					<div style="max-width:70%;">
+						<div style="font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${sprint.name}</div>
+						<div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${sprint.allocatedItemIds.length} item${sprint.allocatedItemIds.length !== 1 ? 's' : ''}</div>
+					</div>
+					<div style="display:flex; gap:6px;">
+						<button class="btn btn-secondary" style="padding:2px 6px; font-size:10px;" onclick="triggerRenameSprintArchivedBlock('${sprint.id}')">Rename</button>
+						<button class="btn btn-destructive" style="padding:2px 6px; font-size:10px;" onclick="triggerScrubArchivedSprintBlock('${sprint.id}')">Delete</button>
+					</div>
+				`;
+				target.appendChild(block);
+			});
+		}
+
+		function triggerRenameSprintArchivedBlock(sprintId) {
+			const match = workspaceState.sprints.find(s => s.id === sprintId);
+			if (!match) return;
+
+			const nameStr = prompt("Enter new sprint name:", match.name);
+			if (nameStr && nameStr.trim()) {
+				workspaceState.items.forEach(i => {
+					if (i.allocationStatus === match.name) i.allocationStatus = nameStr.trim();
+				});
+				match.name = nameStr.trim();
+				saveWorkspaceState();
+				renderSprintBuilderView();
+			}
+		}
+
+		function triggerScrubArchivedSprintBlock(sprintId) {
+			const match = workspaceState.sprints.find(s => s.id === sprintId);
+			if (!match) return;
+
+			openModalWindow(
+				"Delete Sprint?",
+				`Are you sure you want to delete "${match.name}"? All items will be moved back to the backlog.`,
+				[
+					{ label: "Cancel", classes: "btn-secondary", click: () => closeModalWindow() },
+					{ label: "Delete Sprint", classes: "btn-destructive", click: () => {
+						workspaceState.items.forEach(i => {
+							if (match.allocatedItemIds.includes(i.id)) i.allocationStatus = 'Backlog';
+						});
+						workspaceState.sprints = workspaceState.sprints.filter(s => s.id !== sprintId);
+						saveWorkspaceState();
+						renderSprintBuilderView();
+						closeModalWindow();
+					}}
+				]
+			);
+		}
+
+
+		// ==========================================
+		// STAGE 4: ROADMAP TIMELINE
+		// ==========================================
+
+		function renderRoadmapTimeline() {
+			const container = document.getElementById('roadmap-timeline-container');
+			if (!container) return;
+			container.innerHTML = '';
+
+			if (workspaceState.sprints.length === 0) {
+				container.classList.add('is-empty');
+				container.innerHTML = `<div class="empty-state"><p>No saved sprints found. Complete and save a sprint in the Sprint Builder to generate your roadmap.</p></div>`;
+				return;
+			}
+
+			container.classList.remove('is-empty');
+
+			workspaceState.sprints.forEach((sprint, index) => {
+				const node = document.createElement('div');
+				node.className = 'timeline-node';
+				node.style.animationDelay = `${index * 80}ms`;
+
+				const totalPoints = sprint.allocatedItemIds.reduce((acc, id) => {
+					const match = workspaceState.items.find(i => i.id === id);
+					return acc + (match ? parseInt(match.effort) || 0 : 0);
+				}, 0);
+
+				node.innerHTML = `
+					<div class="card timeline-card" onclick="toggleRoadmapNodeDropdownExpansion(this)">
+						<div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+							<div>
+								<span class="badge" style="background:var(--slate-surface); color:var(--slate-text); margin-bottom:6px;">Milestone ${index + 1}</span>
+								<h3 style="font-size:16px; font-weight:700;">${sprint.name}</h3>
+								<div style="margin-top:6px; font-size:12px; color:var(--text-secondary);">
+									<span>${sprint.allocatedItemIds.length} item${sprint.allocatedItemIds.length !== 1 ? 's' : ''}</span>
+									&bull;
+									<span>${totalPoints} pts</span>
+								</div>
+							</div>
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-tertiary); flex-shrink:0;"><polyline points="6 9 12 15 18 9"/></svg>
+						</div>
+						<div class="expanded-items-list" style="display:none;">
+							${sprint.allocatedItemIds.map(id => {
+								const item = workspaceState.items.find(i => i.id === id);
+								if (!item) return '';
+								const score = calculateRICEScore(item.reach, item.impact, item.confidence, item.effort);
+								return `
+									<div class="doc-item-row" style="font-size:12px; padding:6px 0;">
+										<div style="display:flex; justify-content:space-between; align-items:center;">
+											<strong>${item.name}</strong>
+											<span style="color:${getRiceScoreColor(score)}; font-family:'Plus Jakarta Sans'; font-weight:700;">RICE ${score}</span>
+										</div>
+										${item.note ? `<div style="font-size:11px; color:var(--text-secondary); margin-top:3px; font-style:italic;">${item.note}</div>` : ''}
+									</div>
+								`;
+							}).join('')}
+						</div>
+					</div>
+				`;
+				container.appendChild(node);
+			});
+		}
+
+		function toggleRoadmapNodeDropdownExpansion(cardEl) {
+			const dropdown = cardEl.querySelector('.expanded-items-list');
+			if (dropdown) {
+				dropdown.style.display = (dropdown.style.display === 'none' || dropdown.style.display === '') ? 'block' : 'none';
+			}
+		}
+
+
+		// ==========================================
+		// STAGE 5: FULL DOCUMENT VIEW
+		// ==========================================
+
+		function renderDocumentView() {
+			const titleEl = document.getElementById('doc-project-title');
+			const descEl  = document.getElementById('doc-project-desc-sub');
+			if (titleEl) titleEl.innerText = workspaceState.projectName || 'Project Blueprint';
+			if (descEl)  descEl.innerText  = workspaceState.projectDesc  || '';
+
+			const target = document.getElementById('document-layout-target');
+			if (!target) return;
+			target.innerHTML = '';
+
+			if (workspaceState.sprints.length === 0) {
+				target.innerHTML = `<p style="font-size:13px; color:var(--text-tertiary); text-align:center;">No sprints saved yet.</p>`;
+				return;
+			}
+
+			const hideDesc = document.getElementById('setting-hide-desc');
+			const shouldHideDesc = hideDesc ? hideDesc.checked : false;
+
+			workspaceState.sprints.forEach(sprint => {
+				const section = document.createElement('div');
+				section.className = 'doc-sprint-section';
+
+				let itemsHTML = '';
+				sprint.allocatedItemIds.forEach(id => {
+					const item = workspaceState.items.find(i => i.id === id);
+					if (!item) return;
+					const score = calculateRICEScore(item.reach, item.impact, item.confidence, item.effort);
+					itemsHTML += `
+						<div class="doc-item-row">
+							<div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600;">
+								<span>${item.name}</span>
+								<span style="color:${getRiceScoreColor(score)}">RICE: ${score}</span>
+							</div>
+							<p style="font-size:12px; color:var(--text-secondary); margin:4px 0; ${shouldHideDesc ? 'display:none' : ''}">${item.desc || ''}</p>
+							<div style="font-size:11px; color:var(--text-tertiary);">
+								Reach: ${item.reach} &nbsp;|&nbsp; Impact: ${item.impact} &nbsp;|&nbsp; Confidence: ${item.confidence}% &nbsp;|&nbsp; Effort: ${item.effort} pts
+							</div>
+							${item.note ? `<div style="font-size:11px; color:var(--text-secondary); background:var(--surface-secondary); padding:4px 8px; margin-top:6px; border-radius:4px;">Note: ${item.note}</div>` : ''}
+						</div>
+					`;
+				});
+
+				section.innerHTML = `
+					<h3 style="font-size:18px; margin-bottom:12px; font-weight:700;">${sprint.name}</h3>
+					${itemsHTML}
+				`;
+				target.appendChild(section);
+			});
+		}
+
+
+		// ==========================================
+		// STAGE 6: MATRIX TABLE
+		// ==========================================
+
+		function sortMatrix(field) {
+			workspaceState.matrixSortField = field;
+			renderMatrixTable();
+		}
+
+		function renderMatrixTable() {
+			const tbody = document.getElementById('matrix-tbody-target');
+			if (!tbody) return;
+			tbody.innerHTML = '';
+
+			if (workspaceState.items.length === 0) {
+				tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-tertiary); padding:24px;">No items yet. Add some in the Backlog Builder.</td></tr>`;
+				return;
+			}
+
+			const sorted = [...workspaceState.items].sort((a, b) => {
+				const field = workspaceState.matrixSortField;
+				if (field === 'name')       return a.name.localeCompare(b.name);
+				if (field === 'reach')      return b.reach - a.reach;
+				if (field === 'impact')     return b.impact - a.impact;
+				if (field === 'confidence') return b.confidence - a.confidence;
+				if (field === 'effort')     return a.effort - b.effort;
+				if (field === 'allocation') return a.allocationStatus.localeCompare(b.allocationStatus);
+				return calculateRICEScore(b.reach, b.impact, b.confidence, b.effort)
+					 - calculateRICEScore(a.reach, a.impact, a.confidence, a.effort);
+			});
+
+			const hideDesc = document.getElementById('setting-hide-desc');
+			const shouldHideDesc = hideDesc ? hideDesc.checked : false;
+
+			sorted.forEach(item => {
+				const score  = calculateRICEScore(item.reach, item.impact, item.confidence, item.effort);
+				const status = item.allocationStatus === 'Active Workspace Grid' ? 'In Progress' : item.allocationStatus;
+				const row    = document.createElement('tr');
+
+				row.innerHTML = `
+					<td>
+						<div style="font-weight:600;">${item.name}</div>
+						<div style="font-size:11px; color:var(--text-secondary); ${shouldHideDesc ? 'display:none' : ''}">${item.desc || ''}</div>
+					</td>
+					<td>${item.reach}</td>
+					<td>${item.impact}</td>
+					<td>${item.confidence}%</td>
+					<td>${item.effort}</td>
+					<td style="font-weight:700; color:${getRiceScoreColor(score)}">${score}</td>
+					<td><span class="badge ${item.allocationStatus === 'Backlog' ? 'badge-neutral' : 'badge-success'}">${status}</span></td>
+				`;
+				tbody.appendChild(row);
+			});
+		}
+
+
+		// ==========================================
+		// BACKUP: EXPORT & IMPORT
+		// ==========================================
+
+		function triggerExportJSON() {
+			const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(workspaceState, null, 4));
+			const a = document.createElement('a');
+			a.setAttribute("href", dataStr);
+			a.setAttribute("download", `RICE_Workspace_${Date.now()}.json`);
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+		}
+
+		function triggerImportJSON(event) {
+			const file = event.target.files[0];
+			if (!file) return;
+
+			const reader = new FileReader();
+			reader.onload = function(e) {
+				try {
+					const parsed = JSON.parse(e.target.result);
+					if (parsed.projectName && Array.isArray(parsed.items)) {
+						workspaceState = parsed;
+						saveWorkspaceState();
+						loadWorkspaceState();
+						openModalWindow("Import Successful", "Your workspace has been restored from the backup file.", [
+							{ label: "Let's go", classes: "btn-primary", click: () => closeModalWindow() }
+						]);
+					} else {
+						openModalWindow("Invalid File", "This file doesn't appear to be a valid RICE workspace export.", [
+							{ label: "OK", classes: "btn-secondary", click: () => closeModalWindow() }
+						]);
+					}
+				} catch(err) {
+					openModalWindow("Parse Error", "Something went wrong reading that file. Make sure it's a valid JSON export.", [
+						{ label: "OK", classes: "btn-secondary", click: () => closeModalWindow() }
+					]);
+				}
+			};
+			reader.readAsText(file);
+		}
+
+		function resetWorkspace() {
+			openModalWindow(
+				"Reset Workspace?",
+				"This will permanently delete your entire project, backlog, and all saved sprints. This cannot be undone.",
+				[
+					{ label: "Cancel", classes: "btn-secondary", click: () => closeModalWindow() },
+					{ label: "Reset Everything", classes: "btn-destructive", click: () => {
+						localStorage.removeItem('RICE_WORKSPACE_DATA_SNAPSHOT');
+						localStorage.removeItem('RICE_TOUR_COMPLETION_FLAG_MAP');
+						window.location.reload();
+					}}
+				]
+			);
+		}
+
+
+		// ==========================================
+		// MODAL SYSTEM
+		// ==========================================
+
+		function openModalWindow(title, bodyText, actionButtonsArray) {
+			document.getElementById('modal-title').innerText = title;
+			document.getElementById('modal-body').innerText  = bodyText;
+
+			const actionContainer = document.getElementById('modal-actions');
+			actionContainer.innerHTML = '';
+
+			if (actionButtonsArray && actionButtonsArray.length > 0) {
+				actionButtonsArray.forEach(btnConfig => {
+					const btn = document.createElement('button');
+					btn.className = `btn ${btnConfig.classes || 'btn-secondary'}`;
+					btn.innerText = btnConfig.label;
+					btn.addEventListener('click', btnConfig.click);
+					actionContainer.appendChild(btn);
+				});
+			} else {
+				actionContainer.innerHTML = `<button class="btn btn-primary" onclick="closeModalWindow()">OK</button>`;
+			}
+
+			document.getElementById('app-modal').classList.add('active');
+		}
+
+		function closeModalWindow() {
+			document.getElementById('app-modal').classList.remove('active');
+		}
+
+
+		// ==========================================
+		// ONBOARDING TOUR
+		// ==========================================
+
+		function startTour(forceRestart) {
+			const completed = localStorage.getItem('RICE_TOUR_COMPLETION_FLAG_MAP');
+			if (completed && !forceRestart) return;
+
+			openModalWindow(
+				"Welcome to your Product Roadmap Hub",
+				"Let's take a quick tour to show you how this tool helps you score your backlog, plan your sprint, and build your roadmap without the guesswork.",
+				[
+					{ label: "Skip Tour", classes: "btn-secondary", click: () => {
+						localStorage.setItem('RICE_TOUR_COMPLETION_FLAG_MAP', 'COMPLETED');
+						closeModalWindow();
+					}},
+					{ label: "Start Tour", classes: "btn-primary", click: () => {
+						closeModalWindow();
+						currentTourStep = 0;
+						executeHighlightStepCycle();
+					}}
+				]
+			);
+		}
+
+		function advanceTourSequence() {
+			currentTourStep++;
+			executeHighlightStepCycle();
+		}
+
+		function executeHighlightStepCycle() {
+			if (currentTourStep >= tourStepsDefinition.length) {
+				endTour(true);
+				return;
+			}
+
+			const definition = tourStepsDefinition[currentTourStep];
+			const targetEl   = document.getElementById(definition.elementId);
+			const box        = document.getElementById('tour-tooltip-box');
+			const ring       = document.getElementById('pulse-ring-element');
+
+			if (!targetEl) {
+				currentTourStep++;
+				executeHighlightStepCycle();
+				return;
+			}
+
+			const coords = targetEl.getBoundingClientRect();
+
+			if (ring) {
+				ring.style.display = 'block';
+				ring.style.top     = `${coords.top  + window.scrollY - 4}px`;
+				ring.style.left    = `${coords.left + window.scrollX - 4}px`;
+				ring.style.width   = `${coords.width  + 8}px`;
+				ring.style.height  = `${coords.height + 8}px`;
+			}
+
+			if (box) {
+				document.getElementById('tour-title').innerText   = definition.title;
+				document.getElementById('tour-desc').innerText    = definition.desc;
+				document.getElementById('tour-next-btn').innerText = currentTourStep === tourStepsDefinition.length - 1 ? 'Finish Tour' : 'Next Step';
+				box.style.display = 'block';
+				box.style.top     = `${coords.bottom + window.scrollY + 12}px`;
+				box.style.left    = `${Math.min(coords.left + window.scrollX, window.innerWidth - 280)}px`;
+			}
+		}
+
+		function endTour(completedSuccessfully) {
+			const box  = document.getElementById('tour-tooltip-box');
+			const ring = document.getElementById('pulse-ring-element');
+			if (box)  box.style.display  = 'none';
+			if (ring) ring.style.display = 'none';
+
+			if (completedSuccessfully) {
+				localStorage.setItem('RICE_TOUR_COMPLETION_FLAG_MAP', 'COMPLETED');
+				openModalWindow(
+					"You're all set!",
+					"You're ready to start building. Clear the sample data whenever you like and start mapping out your product roadmap.",
+					[{ label: "Let's go", classes: "btn-primary", click: () => closeModalWindow() }]
+				);
+			}
+		}
+
+
+		// ==========================================
+		// SIDEBAR & THEME
+		// ==========================================
+
+		function toggleSidebarCollapse() {
+			const sidebar = document.getElementById('sidebar');
+			sidebar.classList.toggle('collapsed');
+			localStorage.setItem('SIDEBAR_COLLAPSED_STATE', sidebar.classList.contains('collapsed') ? 'TRUE' : 'FALSE');
+		}
+
+		function toggleThemeMode() {
+			document.body.classList.toggle('light-theme');
+			localStorage.setItem('THEME_PREFERENCE_SETTING', document.body.classList.contains('light-theme') ? 'LIGHT' : 'DARK');
+		}
+
+    </script>
+</body>
+</html>
