@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+	<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 	
     <style>
         /* --- Core Styling & Design Tokens --- */
@@ -767,9 +768,464 @@
             color: var(--text-primary);
             border-bottom-style: solid;
         }
+		
+		/* --- Mobile Warning Overlay --- */
+		.mobile-warning-overlay {
+			display: none;
+			position: fixed;
+			top: 0; left: 0; right: 0; bottom: 0;
+			background: #F5F4F0;
+			z-index: 9999;
+			align-items: center;
+			justify-content: center;
+			padding: 24px;
+		}
+
+		.mobile-warning-card {
+			background: #FFFFFF;
+			border: 1px solid rgba(17,17,16,0.08);
+			border-radius: 20px;
+			padding: 32px 24px;
+			max-width: 360px;
+			width: 100%;
+			text-align: center;
+			box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+		}
+
+		@media (max-width: 768px) {
+			.mobile-warning-overlay {
+				display: flex;
+			}
+		}
+		
+		/* --- Learn RICE Page --- */
+		.learn-section {
+			max-width: 780px;
+			margin: 0 auto 72px;
+		}
+
+		.learn-section-label {
+			font-size: 11px;
+			font-weight: 700;
+			text-transform: uppercase;
+			letter-spacing: 1px;
+			color: var(--text-tertiary);
+			margin-bottom: 12px;
+		}
+
+		.learn-section-title {
+			font-family: 'Plus Jakarta Sans', sans-serif;
+			font-size: 24px;
+			font-weight: 700;
+			color: var(--text-primary);
+			margin-bottom: 16px;
+			line-height: 1.3;
+		}
+
+		.learn-body {
+			font-size: 14px;
+			color: var(--text-secondary);
+			line-height: 1.75;
+			margin-bottom: 16px;
+		}
+
+		.rice-cards-grid {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 16px;
+			margin: 32px 0;
+		}
+
+		.rice-letter-card {
+			background: var(--surface-card);
+			border: 1px solid var(--border-light);
+			border-radius: 16px;
+			padding: 20px;
+			cursor: pointer;
+			transition: box-shadow 200ms var(--ease-micro), border-color 200ms var(--ease-micro);
+			opacity: 0;
+			transform: translateY(16px);
+			transition: opacity 300ms var(--ease-default), transform 300ms var(--ease-default), box-shadow 200ms var(--ease-micro);
+		}
+
+		.rice-letter-card.visible {
+			opacity: 1;
+			transform: translateY(0);
+		}
+
+		.rice-letter-card:hover {
+			box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+			border-color: var(--border-medium);
+		}
+
+		.rice-letter {
+			font-family: 'Plus Jakarta Sans', sans-serif;
+			font-size: 36px;
+			font-weight: 700;
+			line-height: 1;
+			margin-bottom: 8px;
+		}
+
+		.rice-letter.r { color: var(--slate-text); }
+		.rice-letter.i { color: var(--green-text); }
+		.rice-letter.c { color: var(--amber-text); }
+		.rice-letter.e { color: var(--red-text); }
+
+		.rice-card-title {
+			font-family: 'Plus Jakarta Sans', sans-serif;
+			font-size: 14px;
+			font-weight: 600;
+			color: var(--text-primary);
+			margin-bottom: 4px;
+		}
+
+		.rice-card-short {
+			font-size: 13px;
+			color: var(--text-secondary);
+			margin-bottom: 0;
+		}
+
+		.rice-card-expanded {
+			font-size: 13px;
+			color: var(--text-secondary);
+			line-height: 1.65;
+			margin-top: 0;
+			padding-top: 0;
+			border-top: 1px solid var(--border-light);
+			max-height: 0;
+			overflow: hidden;
+			opacity: 0;
+			transition: max-height 350ms var(--ease-default), opacity 250ms var(--ease-default), padding-top 250ms var(--ease-default), margin-top 250ms var(--ease-default);
+		}
+
+		.rice-letter-card.open .rice-card-expanded {
+			max-height: 300px;
+			opacity: 1;
+			margin-top: 12px;
+			padding-top: 12px;
+		}
+
+		.rice-letter-card.open .rice-card-short {
+			display: none;
+		}
+
+		.formula-reveal {
+			background: var(--surface-secondary);
+			border-radius: 12px;
+			padding: 24px;
+			text-align: center;
+			margin: 32px 0;
+			opacity: 0;
+			transform: translateY(12px);
+			transition: opacity 400ms var(--ease-default), transform 400ms var(--ease-default);
+		}
+
+		.formula-reveal.visible {
+			opacity: 1;
+			transform: translateY(0);
+		}
+
+		.formula-text {
+			font-family: 'Plus Jakarta Sans', sans-serif;
+			font-size: 18px;
+			font-weight: 700;
+			color: var(--text-primary);
+			margin-bottom: 8px;
+		}
+
+		.formula-note {
+			font-size: 12px;
+			color: var(--text-tertiary);
+		}
+
+		.example-items-grid {
+			display: flex;
+			flex-direction: column;
+			gap: 12px;
+			margin: 24px 0;
+		}
+
+		.example-item-card {
+			background: var(--surface-card);
+			border: 1px solid var(--border-light);
+			border-radius: 12px;
+			padding: 16px 20px;
+			opacity: 0;
+			transform: translateY(12px);
+			transition: opacity 300ms var(--ease-default), transform 300ms var(--ease-default);
+		}
+
+		.example-item-card.visible {
+			opacity: 1;
+			transform: translateY(0);
+		}
+
+		.example-item-top {
+			display: flex;
+			justify-content: space-between;
+			align-items: flex-start;
+			margin-bottom: 10px;
+		}
+
+		.example-item-name {
+			font-family: 'Plus Jakarta Sans', sans-serif;
+			font-size: 14px;
+			font-weight: 600;
+			color: var(--text-primary);
+		}
+
+		.example-item-desc {
+			font-size: 12px;
+			color: var(--text-secondary);
+			margin-top: 2px;
+		}
+
+		.example-rice-score {
+			font-family: 'Plus Jakarta Sans', sans-serif;
+			font-size: 20px;
+			font-weight: 700;
+			text-align: right;
+			flex-shrink: 0;
+			margin-left: 16px;
+		}
+
+		.example-bars {
+			display: grid;
+			grid-template-columns: 1fr 1fr 1fr 1fr;
+			gap: 8px;
+			margin-top: 8px;
+		}
+
+		.example-bar-group { display: flex; flex-direction: column; gap: 4px; }
+
+		.example-bar-label {
+			font-size: 10px;
+			font-weight: 600;
+			text-transform: uppercase;
+			letter-spacing: 0.4px;
+			color: var(--text-tertiary);
+		}
+
+		.example-bar-track {
+			height: 6px;
+			background: var(--surface-tertiary);
+			border-radius: 99px;
+			overflow: hidden;
+		}
+
+		.example-bar-fill {
+			height: 100%;
+			border-radius: 99px;
+			background: var(--ink);
+			transition: width 600ms var(--ease-default);
+		}
+
+		.example-bar-val {
+			font-size: 11px;
+			font-weight: 600;
+			color: var(--text-secondary);
+		}
+
+		.decision-summary {
+			border: 1px solid var(--border-light);
+			border-radius: 16px;
+			overflow: hidden;
+			margin: 32px 0;
+			opacity: 0;
+			transform: translateY(12px);
+			transition: opacity 400ms var(--ease-default), transform 400ms var(--ease-default);
+		}
+
+		.decision-summary.visible {
+			opacity: 1;
+			transform: translateY(0);
+		}
+
+		.decision-band {
+			padding: 16px 20px;
+			border-bottom: 1px solid var(--border-light);
+		}
+
+		.decision-band:last-child { border-bottom: none; }
+
+		.decision-band-label {
+			font-size: 10px;
+			font-weight: 700;
+			text-transform: uppercase;
+			letter-spacing: 0.6px;
+			margin-bottom: 10px;
+		}
+
+		.decision-band.selected { background: var(--green-surface); }
+		.decision-band.selected .decision-band-label { color: var(--green-text); }
+		.decision-band.deferred { background: var(--surface-secondary); }
+		.decision-band.deferred .decision-band-label { color: var(--text-tertiary); }
+
+		.decision-item-row {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			font-size: 13px;
+			padding: 4px 0;
+		}
+
+		.decision-callout {
+			background: var(--amber-surface);
+			border: 1px solid var(--amber-border);
+			border-radius: 10px;
+			padding: 14px 18px;
+			font-size: 13px;
+			color: var(--amber-text);
+			line-height: 1.6;
+			margin-top: 16px;
+		}
+
+		.checklist-steps {
+			display: flex;
+			flex-direction: column;
+			gap: 16px;
+			margin: 24px 0;
+		}
+
+		.checklist-step {
+			display: flex;
+			gap: 16px;
+			align-items: flex-start;
+			opacity: 0;
+			transform: translateX(-12px);
+			transition: opacity 300ms var(--ease-default), transform 300ms var(--ease-default);
+		}
+
+		.checklist-step.visible {
+			opacity: 1;
+			transform: translateX(0);
+		}
+
+		.step-number {
+			font-family: 'Plus Jakarta Sans', sans-serif;
+			font-size: 13px;
+			font-weight: 700;
+			width: 28px;
+			height: 28px;
+			border-radius: 50%;
+			background: var(--surface-secondary);
+			border: 1px solid var(--border-light);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			flex-shrink: 0;
+			color: var(--text-secondary);
+		}
+
+		.step-body { flex: 1; }
+
+		.step-title {
+			font-family: 'Plus Jakarta Sans', sans-serif;
+			font-size: 14px;
+			font-weight: 600;
+			color: var(--text-primary);
+			margin-bottom: 3px;
+		}
+
+		.step-desc {
+			font-size: 13px;
+			color: var(--text-secondary);
+			line-height: 1.6;
+		}
+
+		.step-link {
+			font-size: 12px;
+			color: var(--text-tertiary);
+			text-decoration: none;
+			border-bottom: 1px dashed var(--border-strong);
+			cursor: pointer;
+			margin-top: 4px;
+			display: inline-block;
+			transition: color 150ms ease;
+		}
+
+		.step-link:hover { color: var(--text-primary); }
+
+		.try-it-grid {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 16px;
+			margin-top: 24px;
+		}
+
+		.try-it-card {
+			background: var(--surface-card);
+			border: 1px solid var(--border-light);
+			border-radius: 16px;
+			padding: 24px;
+			display: flex;
+			flex-direction: column;
+			gap: 12px;
+		}
+
+		.try-it-title {
+			font-family: 'Plus Jakarta Sans', sans-serif;
+			font-size: 15px;
+			font-weight: 700;
+			color: var(--text-primary);
+		}
+
+		.try-it-desc {
+			font-size: 13px;
+			color: var(--text-secondary);
+			line-height: 1.6;
+			flex: 1;
+		}
+
+		.mini-checklist {
+			display: flex;
+			flex-direction: column;
+			gap: 6px;
+			margin-top: 4px;
+		}
+
+		.mini-checklist-item {
+			display: flex;
+			align-items: flex-start;
+			gap: 8px;
+			font-size: 12px;
+			color: var(--text-secondary);
+		}
+
+		.mini-check-num {
+			font-family: 'Plus Jakarta Sans', sans-serif;
+			font-size: 10px;
+			font-weight: 700;
+			width: 18px;
+			height: 18px;
+			border-radius: 50%;
+			background: var(--surface-secondary);
+			border: 1px solid var(--border-light);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			flex-shrink: 0;
+			color: var(--text-tertiary);
+		}
+
+		.learn-divider {
+			border: none;
+			border-top: 1px solid var(--border-light);
+			margin: 0 0 72px;
+			max-width: 780px;
+		}
     </style>
 </head>
 <body>
+
+	<div id="mobile-warning" class="mobile-warning-overlay">
+		<div class="mobile-warning-card">
+			<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom:16px; color:#9A5C0A;"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+			<h2 style="font-family:'Plus Jakarta Sans',sans-serif; font-size:18px; font-weight:700; margin-bottom:8px;">Desktop Recommended</h2>
+			<p style="font-size:13px; color:#6B6B68; line-height:1.6; margin-bottom:20px;">This tool is built for desktop use. The Sprint Builder, Matrix Table, and Roadmap views need more screen space than your current device provides.</p>
+			<button onclick="document.getElementById('mobile-warning').style.display='none'" style="font-family:'Plus Jakarta Sans',sans-serif; font-size:13px; font-weight:600; padding:8px 20px; border-radius:8px; border:none; background:#111110; color:#fff; cursor:pointer;">Continue Anyway</button>
+		</div>
+	</div>
 
     <aside id="sidebar">
         <div class="sidebar-header">
@@ -787,6 +1243,10 @@
 
 
         <nav class="sidebar-nav">
+			<div class="nav-item" onclick="switchView('learn-view', this)" id="step-nav-learn" title="Learn RICE">
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+				<span class="collapse-hide">Learn RICE</span>
+			</div>
             <div class="nav-item active" onclick="switchView('setup-view', this)" id="step-nav-setup" title="Project Setup">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                 <span class="collapse-hide">Project Setup</span>
@@ -885,15 +1345,25 @@
                         Welcome to your roadmap engine! Fill out your project's core details on the left, add features in the <strong>Backlog Builder</strong>, and use the <strong>Sprint Builder</strong> to automatically figure out what is most important to work on first.
                     </p>
                     <div class="stat-mini-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                        <div style="background: var(--surface-secondary); padding: 12px; border-radius: 8px;">
-                            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary);">Backlog Items</div>
-                            <div id="stat-count-items" style="font-family: 'Plus Jakarta Sans'; font-size: 20px; font-weight: 700; margin-top: 4px;">0</div>
-                        </div>
-                        <div style="background: var(--surface-secondary); padding: 12px; border-radius: 8px;">
-                            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary);">Saved Sprints</div>
-                            <div id="stat-count-sprints" style="font-family: 'Plus Jakarta Sans'; font-size: 20px; font-weight: 700; margin-top: 4px;">0</div>
-                        </div>
-                    </div>
+						<div style="background: var(--surface-secondary); padding: 12px; border-radius: 8px;">
+							<div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary);">Backlog Items</div>
+							<div id="stat-count-items" style="font-family: 'Plus Jakarta Sans'; font-size: 20px; font-weight: 700; margin-top: 4px;">0</div>
+						</div>
+						<div style="background: var(--surface-secondary); padding: 12px; border-radius: 8px;">
+							<div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary);">Saved Sprints</div>
+							<div id="stat-count-sprints" style="font-family: 'Plus Jakarta Sans'; font-size: 20px; font-weight: 700; margin-top: 4px;">0</div>
+						</div>
+						<div style="background: var(--surface-secondary); padding: 12px; border-radius: 8px;">
+							<div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary);">Capacity Used</div>
+							<div id="stat-capacity-used" style="font-family: 'Plus Jakarta Sans'; font-size: 20px; font-weight: 700; margin-top: 4px;">0%</div>
+							<div id="stat-capacity-pts" style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">0 / 15 pts</div>
+						</div>
+						<div style="background: var(--surface-secondary); padding: 12px; border-radius: 8px;">
+							<div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary);">Available Runway</div>
+							<div id="stat-runway" style="font-family: 'Plus Jakarta Sans'; font-size: 20px; font-weight: 700; margin-top: 4px;">15 pts</div>
+							<div id="stat-runway-label" style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">buffer free</div>
+						</div>
+					</div>
                 </div>
             </div>
         </section>
@@ -958,7 +1428,7 @@
 					</div>
 
 					<div class="saved-sprints-archive">
-						<h4 style="font-size:11px; text-transform:uppercase; color:var(--text-secondary); margin-bottom:12px;">Past Sprints and Archives</h4>
+						<h4 style="font-size:11px; text-transform:uppercase; color:var(--text-secondary); margin-bottom:12px;">Saved Sprints</h4>
 						<div id="archived-sprints-list">
 						</div>
 					</div>
@@ -998,7 +1468,11 @@
                 <div class="view-title">
                     <h2>Matrix Analytics Table</h2>
                 </div>
-                <button class="btn btn-secondary" onclick="downloadViewAsPDF('matrix-view', 'matrix')">Export PDF</button>
+                <div style="display:flex; gap:8px;">
+					<button class="btn btn-secondary" onclick="exportMatrixCSV()">Export CSV</button>
+					<button class="btn btn-secondary" onclick="exportMatrixXLSX()">Export XLSX</button>
+					<button class="btn btn-secondary" onclick="copyMatrixTable()">Copy Table</button>
+				</div>
             </div>
             <div style="overflow-x:auto;">
                 <table class="matrix-table">
@@ -1018,6 +1492,232 @@
                 </table>
             </div>
         </section>
+		
+		<section id="learn-view" class="view-panel">
+            <div class="view-header">
+                <div class="view-title">
+                    <h2>Learn RICE</h2>
+                </div>
+            </div>
+
+            <!-- Section 1: The Hook -->
+            <div class="learn-section" id="learn-s1">
+                <div class="learn-section-label">Why this exists</div>
+                <h3 class="learn-section-title">Every team has more ideas than time.<br>RICE helps you decide what actually gets built.</h3>
+                <p class="learn-body">Imagine you run a software product. Your CEO wants an AI feature. Your sales team wants a new payment option to close a deal. Your engineers are warning you the app might crash. Your customers are filing hundreds of complaints about a bug. Everyone is convinced their thing is the most important. You only have enough time and people to build one or two of them. How do you choose without it turning into a political fight? That is exactly what RICE is for.</p>
+                <p class="learn-body">RICE is a simple scoring system used by product managers around the world. It takes four pieces of information about each feature idea and turns them into a single number (a score) so you can compare everything on the same scale and make a decision that is backed by data, not just whoever shouted loudest.</p>
+
+                <div style="background:var(--surface-secondary); border-radius:12px; padding:20px 24px; margin-top:24px;">
+                    <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+                        <div style="text-align:center; flex:1; min-width:60px;">
+                            <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:22px; font-weight:700; color:var(--slate-text);">R</div>
+                            <div style="font-size:11px; color:var(--text-tertiary); margin-top:2px;">Reach</div>
+                        </div>
+                        <div style="font-size:20px; color:var(--text-tertiary);">×</div>
+                        <div style="text-align:center; flex:1; min-width:60px;">
+                            <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:22px; font-weight:700; color:var(--green-text);">I</div>
+                            <div style="font-size:11px; color:var(--text-tertiary); margin-top:2px;">Impact</div>
+                        </div>
+                        <div style="font-size:20px; color:var(--text-tertiary);">×</div>
+                        <div style="text-align:center; flex:1; min-width:60px;">
+                            <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:22px; font-weight:700; color:var(--amber-text);">C</div>
+                            <div style="font-size:11px; color:var(--text-tertiary); margin-top:2px;">Confidence</div>
+                        </div>
+                        <div style="font-size:20px; color:var(--text-tertiary);">÷</div>
+                        <div style="text-align:center; flex:1; min-width:60px;">
+                            <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:22px; font-weight:700; color:var(--red-text);">E</div>
+                            <div style="font-size:11px; color:var(--text-tertiary); margin-top:2px;">Effort</div>
+                        </div>
+                        <div style="font-size:20px; color:var(--text-tertiary);">=</div>
+                        <div style="text-align:center; flex:1; min-width:60px;">
+                            <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:22px; font-weight:700; color:var(--text-primary);">Score</div>
+                            <div style="font-size:11px; color:var(--text-tertiary); margin-top:2px;">Priority</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="learn-divider">
+
+            <!-- Section 2: What RICE Is -->
+            <div class="learn-section" id="learn-s2">
+                <div class="learn-section-label">Breaking it down</div>
+                <h3 class="learn-section-title">Four questions. One score.</h3>
+                <p class="learn-body">Each letter in RICE represents one question you ask about every feature idea. Click any card below to read more.</p>
+
+                <div class="rice-cards-grid">
+                    <div class="rice-letter-card" onclick="toggleRiceCard(this)">
+                        <div class="rice-letter r">R</div>
+                        <div class="rice-card-title">Reach: How many people?</div>
+                        <div class="rice-card-short">How many users will this feature actually affect?</div>
+                        <div class="rice-card-expanded">Think of reach like an audience size. A bug that only one customer ever reported has low reach. A feature that every single user interacts with every day has very high reach. You score this from 1 to 10. A 1 means almost nobody is affected. A 10 means everyone on the platform feels it.</div>
+                    </div>
+                    <div class="rice-letter-card" onclick="toggleRiceCard(this)">
+                        <div class="rice-letter i">I</div>
+                        <div class="rice-card-title">Impact: How much will it matter?</div>
+                        <div class="rice-card-short">If this gets built, how significantly will it change things?</div>
+                        <div class="rice-card-expanded">Reach tells you how many people. Impact tells you how much they will care. A small cosmetic change might reach everyone but barely matter to any of them. Fixing a broken checkout page reaches fewer people but matters enormously to each one, because they cannot pay without it. Scored 1 to 10.</div>
+                    </div>
+                    <div class="rice-letter-card" onclick="toggleRiceCard(this)">
+                        <div class="rice-letter c">C</div>
+                        <div class="rice-card-title">Confidence: How sure are you?</div>
+                        <div class="rice-card-short">Do you have real evidence, or is this mostly a guess?</div>
+                        <div class="rice-card-expanded">This is your honesty score. If you have solid proof (user surveys, support tickets, engineering assessments, sales data), confidence is high. If you are building something because the CEO read about it on LinkedIn and it sounds exciting, confidence is low. Scored from 5% to 100%. Low confidence pulls the final score down even if reach and impact look good.</div>
+                    </div>
+                    <div class="rice-letter-card" onclick="toggleRiceCard(this)">
+                        <div class="rice-letter e">E</div>
+                        <div class="rice-card-title">Effort: How much work is it?</div>
+                        <div class="rice-card-short">How many sprint points does this cost your engineering team?</div>
+                        <div class="rice-card-expanded">Sprint points are a rough unit engineers use to estimate how long something takes. A small bug fix might cost 2 points. A complex new AI feature could cost 9. Unlike the other three variables, higher effort is bad, so it goes in the denominator of the formula. The more something costs to build, the harder it has to work to justify the investment.</div>
+                    </div>
+                </div>
+
+                <div class="formula-reveal" id="formula-reveal">
+                    <div class="formula-text">RICE Score = (Reach × Impact × Confidence) / Effort</div>
+                    <div class="formula-note">The higher the score, the more value you get for the effort you spend. Features with high scores should be built first.</div>
+                </div>
+            </div>
+
+            <hr class="learn-divider">
+
+            <!-- Section 3: Real Example -->
+            <div class="learn-section" id="learn-s3">
+                <div class="learn-section-label">A real example</div>
+                <h3 class="learn-section-title">Meet VendSync.</h3>
+                <p class="learn-body">VendSync is a software platform that helps African merchants manage their businesses digitally. The team has five feature ideas competing for the same limited engineering time, with exactly 15 sprint points available. Here is how RICE scored each one.</p>
+
+                <div class="example-items-grid" id="example-items-grid"></div>
+
+                <div class="decision-summary" id="decision-summary">
+                    <div class="decision-band selected">
+                        <div class="decision-band-label">Selected for Sprint 1: 11 pts used, 4 pts buffer</div>
+                        <div class="decision-item-row">
+                            <span style="font-weight:500;">Refactor Inventory Database</span>
+                            <span style="font-family:'Plus Jakarta Sans',sans-serif; font-weight:700; color:var(--green-text);">11.57</span>
+                        </div>
+                        <div class="decision-item-row">
+                            <span style="font-weight:500;">Fix White Screen Checkout Bug</span>
+                            <span style="font-family:'Plus Jakarta Sans',sans-serif; font-weight:700; color:var(--green-text);">13.30</span>
+                        </div>
+                    </div>
+                    <div class="decision-band deferred">
+                        <div class="decision-band-label">Deferred: Not rejected, just sequenced</div>
+                        <div class="decision-item-row">
+                            <span style="font-weight:500; color:var(--text-secondary);">WhatsApp Checkout Bot</span>
+                            <span style="font-size:12px; color:var(--text-tertiary);">Sprint 2: After stability is confirmed</span>
+                        </div>
+                        <div class="decision-item-row">
+                            <span style="font-weight:500; color:var(--text-secondary);">Multi-Currency Wallet</span>
+                            <span style="font-size:12px; color:var(--text-tertiary);">Sprint 2: Alongside sales pipeline</span>
+                        </div>
+                        <div class="decision-item-row">
+                            <span style="font-weight:500; color:var(--text-secondary);">AI Inventory Predictor</span>
+                            <span style="font-size:12px; color:var(--text-tertiary);">Sprint 3: Needs demand validation first</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="decision-callout">
+                    Neither selected item is glamorous. Neither will generate a press release. But both address the two most immediate threats to the business — a platform that might crash, and a checkout that is already broken. That is what the data said. That is what got built.
+                </div>
+            </div>
+
+            <hr class="learn-divider">
+
+            <!-- Section 4: How to Use -->
+            <div class="learn-section" id="learn-s4">
+                <div class="learn-section-label">Using this tool</div>
+                <h3 class="learn-section-title">Seven steps from blank slate to roadmap.</h3>
+                <p class="learn-body">Here is exactly how to use this tool, from the very beginning.</p>
+
+                <div class="checklist-steps" id="checklist-steps">
+                    <div class="checklist-step">
+                        <div class="step-number">1</div>
+                        <div class="step-body">
+                            <div class="step-title">Name your project</div>
+                            <div class="step-desc">Give your product a name and write a short description of what you are trying to prioritise. Set your sprint capacity. This is the total number of points your team can handle in one cycle.</div>
+                            <span class="step-link" onclick="switchView('setup-view', document.getElementById('step-nav-setup'))">Go to Project Setup</span>
+                        </div>
+                    </div>
+                    <div class="checklist-step">
+                        <div class="step-number">2</div>
+                        <div class="step-body">
+                            <div class="step-title">Add your backlog items</div>
+                            <div class="step-desc">List every feature idea, bug fix, or improvement you are considering. Give each one a name, a brief description, and an effort point value. Do not worry about scoring yet. Just get everything out of your head and into the list.</div>
+                            <span class="step-link" onclick="switchView('backlog-view', document.getElementById('step-nav-backlog'))">Go to Backlog Builder</span>
+                        </div>
+                    </div>
+                    <div class="checklist-step">
+                        <div class="step-number">3</div>
+                        <div class="step-body">
+                            <div class="step-title">Lock the backlog</div>
+                            <div class="step-desc">Once your list is complete, click Lock Backlog. This freezes the list so you can move into scoring without accidentally changing it. You can always unlock and come back if needed.</div>
+                        </div>
+                    </div>
+                    <div class="checklist-step">
+                        <div class="step-number">4</div>
+                        <div class="step-body">
+                            <div class="step-title">Score each item with the sliders</div>
+                            <div class="step-desc">For each item, move the Reach, Impact, and Confidence sliders based on your honest assessment. The RICE score calculates automatically as you go. This is where the thinking happens, so be honest about what you actually know versus what you are assuming.</div>
+                            <span class="step-link" onclick="switchView('builder-view', document.getElementById('step-nav-builder'))">Go to Sprint Builder</span>
+                        </div>
+                    </div>
+                    <div class="checklist-step">
+                        <div class="step-number">5</div>
+                        <div class="step-body">
+                            <div class="step-title">Assign items to your sprint</div>
+                            <div class="step-desc">Click Assign to Sprint on the highest-scoring items. Watch the capacity bar fill up. When you have used your available points, click Save Sprint. The items are now locked into that sprint.</div>
+                        </div>
+                    </div>
+                    <div class="checklist-step">
+                        <div class="step-number">6</div>
+                        <div class="step-body">
+                            <div class="step-title">Build your roadmap across sprints</div>
+                            <div class="step-desc">Repeat the scoring and assignment process for Sprint 2, Sprint 3, and beyond. Each saved sprint appears on your Roadmap View as a milestone you can click to expand.</div>
+                            <span class="step-link" onclick="switchView('roadmap-view', document.getElementById('step-nav-roadmap'))">Go to Roadmap View</span>
+                        </div>
+                    </div>
+                    <div class="checklist-step">
+                        <div class="step-number">7</div>
+                        <div class="step-body">
+                            <div class="step-title">Export and share</div>
+                            <div class="step-desc">When you are ready to share your matrix with teammates or stakeholders, go to the Matrix Table and export as CSV, XLSX, or copy it directly into a spreadsheet. You can also download the Full Document view as a PDF.</div>
+                            <span class="step-link" onclick="switchView('matrix-view', document.getElementById('step-nav-matrix'))">Go to Matrix Table</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="learn-divider">
+
+            <!-- Section 5: Try It -->
+            <div class="learn-section" id="learn-s5">
+                <div class="learn-section-label">Ready?</div>
+                <h3 class="learn-section-title">Pick your starting point.</h3>
+                <p class="learn-body">You can load the VendSync example directly into the tool and explore a complete workspace, or start fresh with your own product right now.</p>
+
+                <div class="try-it-grid">
+                    <div class="try-it-card">
+                        <div class="try-it-title">Load the VendSync example</div>
+                        <div class="try-it-desc">Download the sample file below and import it into the tool. All five items, three sprints, scores, and PM notes are pre-loaded so you can explore a real prioritisation decision without building anything from scratch.</div>
+                        <div class="mini-checklist">
+                            <div class="mini-checklist-item"><div class="mini-check-num">1</div><span>Download the file below</span></div>
+                            <div class="mini-checklist-item"><div class="mini-check-num">2</div><span>Go to the sidebar and click Restore Backup</span></div>
+                            <div class="mini-checklist-item"><div class="mini-check-num">3</div><span>Select the downloaded file</span></div>
+                            <div class="mini-checklist-item"><div class="mini-check-num">4</div><span>Explore the Sprint Builder and Roadmap View</span></div>
+                            <div class="mini-checklist-item"><div class="mini-check-num">5</div><span>Try adjusting the sliders and see how scores change</span></div>
+                        </div>
+                        <button class="btn btn-primary" style="margin-top:8px;" onclick="downloadSampleJSON()">Download Sample File</button>
+                    </div>
+                    <div class="try-it-card">
+                        <div class="try-it-title">Start with your own product</div>
+                        <div class="try-it-desc">If you already have a product or project in mind and you are ready to start prioritising your own backlog, go straight to Project Setup and build your workspace from scratch. The tool saves everything automatically as you go.</div>
+                        <button class="btn btn-secondary" style="margin-top:auto;" onclick="switchView('setup-view', document.getElementById('step-nav-setup'))">Start Fresh</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+		
     </main>
 
     <div id="app-modal" class="modal-backdrop" onclick="closeModalWindow(event)">
@@ -1056,10 +1756,88 @@
 			return 'var(--red-text)';
 		}
 
+		function buildExportHeader(type) {
+			const header = document.createElement('div');
+			header.style.cssText = `
+				padding: 24px 32px 20px;
+				border-bottom: 1px solid rgba(0,0,0,0.1);
+				margin-bottom: 24px;
+				background: transparent;
+			`;
+
+			const activeItems  = workspaceState.items.filter(i => i.allocationStatus === 'Active Workspace Grid');
+			const usedPts      = activeItems.reduce((acc, i) => acc + (parseInt(i.effort) || 0), 0);
+			const maxPts       = workspaceState.capacityConstraint || 15;
+			const usedPct      = maxPts > 0 ? Math.round((usedPts / maxPts) * 100) : 0;
+			const runway       = maxPts - usedPts;
+
+			const name = workspaceState.projectName || 'Unnamed Project';
+			const desc = workspaceState.projectDesc || '';
+
+			if (type === 'roadmap') {
+				header.innerHTML = `
+					<div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:20px; font-weight:700; color:var(--text-primary); margin-bottom:4px;">${name}</div>
+					${desc ? `<div style="font-size:13px; color:var(--text-secondary); line-height:1.5;">${desc}</div>` : ''}
+					<div style="font-size:11px; color:var(--text-tertiary); margin-top:8px;">Roadmap Export</div>
+				`;
+			} else {
+				header.innerHTML = `
+					<div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:20px; font-weight:700; color:var(--text-primary); margin-bottom:4px;">${name}</div>
+					${desc ? `<div style="font-size:13px; color:var(--text-secondary); line-height:1.5; margin-bottom:16px;">${desc}</div>` : '<div style="margin-bottom:16px;"></div>'}
+					<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:8px;">
+						<div style="background:rgba(0,0,0,0.04); padding:10px 14px; border-radius:8px;">
+							<div style="font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-tertiary);">Backlog Items</div>
+							<div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:18px; font-weight:700; margin-top:2px;">${workspaceState.items.length}</div>
+						</div>
+						<div style="background:rgba(0,0,0,0.04); padding:10px 14px; border-radius:8px;">
+							<div style="font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-tertiary);">Saved Sprints</div>
+							<div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:18px; font-weight:700; margin-top:2px;">${workspaceState.sprints.length}</div>
+						</div>
+						<div style="background:rgba(0,0,0,0.04); padding:10px 14px; border-radius:8px;">
+							<div style="font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-tertiary);">Capacity Used</div>
+							<div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:18px; font-weight:700; margin-top:2px;">${usedPct}%</div>
+							<div style="font-size:11px; color:var(--text-tertiary); margin-top:1px;">${usedPts} / ${maxPts} pts</div>
+						</div>
+						<div style="background:rgba(0,0,0,0.04); padding:10px 14px; border-radius:8px;">
+							<div style="font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-tertiary);">Available Runway</div>
+							<div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:18px; font-weight:700; margin-top:2px;">${runway} pts</div>
+							<div style="font-size:11px; color:var(--text-tertiary); margin-top:1px;">${runway < 0 ? 'over budget' : runway === 0 ? 'fully allocated' : 'buffer free'}</div>
+						</div>
+					</div>
+					<div style="font-size:11px; color:var(--text-tertiary); margin-top:12px;">Full Document Export</div>
+				`;
+			}
+
+			return header;
+		}
+
 		function downloadViewAsPDF(containerId, filename) {
 			const target = document.getElementById(containerId);
 			if (!target) return;
+
+			const projectSlug = (workspaceState.projectName || filename)
+				.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-]/g, '');
+
+			const labelMap = {
+				'roadmap-timeline-container': 'roadmap',
+				'document-layout-target': 'full-document',
+				'matrix-view': 'matrix'
+			};
+			const label = labelMap[containerId] || filename;
+			const outputName = `${projectSlug}-${label}.pdf`;
+
+			const needsHeader = containerId === 'roadmap-timeline-container' || containerId === 'document-layout-target';
+			const headerType  = containerId === 'document-layout-target' ? 'document' : 'roadmap';
+			let header = null;
+
+			if (needsHeader) {
+				header = buildExportHeader(headerType);
+				target.insertBefore(header, target.firstChild);
+			}
+
 			html2canvas(target, { scale: 2, useCORS: true }).then(canvas => {
+				if (header) target.removeChild(header);
+
 				const { jsPDF } = window.jspdf;
 				const pdf = new jsPDF({
 					orientation: canvas.width > canvas.height ? 'landscape' : 'portrait',
@@ -1067,16 +1845,24 @@
 					format: [canvas.width / 2, canvas.height / 2]
 				});
 				pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, canvas.width / 2, canvas.height / 2);
-				pdf.save((workspaceState.projectName || filename) + '.pdf');
+				pdf.save(outputName);
 			});
 		}
 
 		function downloadRoadmapPNG() {
 			const target = document.getElementById('roadmap-timeline-container');
 			if (!target) return;
+
+			const projectSlug = (workspaceState.projectName || 'roadmap')
+				.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-]/g, '');
+
+			const header = buildExportHeader('roadmap');
+			target.insertBefore(header, target.firstChild);
+
 			html2canvas(target, { scale: 2, useCORS: true }).then(canvas => {
+				target.removeChild(header);
 				const link = document.createElement('a');
-				link.download = (workspaceState.projectName || 'roadmap') + '-roadmap.png';
+				link.download = `${projectSlug}-roadmap.png`;
 				link.href = canvas.toDataURL('image/png');
 				link.click();
 			});
@@ -1088,8 +1874,8 @@
 		// ==========================================
 
 		let workspaceState = {
-			projectName: "My Core Roadmap Strategy",
-			projectDesc: "H2 prioritization and optimization metrics workspace.",
+			projectName: "COTworks Website Build",
+			projectDesc: "Strategic priority scoring matrix for Q1.",
 			capacityConstraint: 15,
 			backlogLocked: false,
 			items: [],
@@ -1139,6 +1925,27 @@
 			}
 			if (document.getElementById('stat-count-sprints')) {
 				document.getElementById('stat-count-sprints').innerText = workspaceState.sprints.length;
+			}
+
+			const activeItems  = workspaceState.items.filter(i => i.allocationStatus === 'Active Workspace Grid');
+			const usedPts      = activeItems.reduce((acc, i) => acc + (parseInt(i.effort) || 0), 0);
+			const maxPts       = workspaceState.capacityConstraint || 15;
+			const usedPct      = maxPts > 0 ? Math.round((usedPts / maxPts) * 100) : 0;
+			const runway       = maxPts - usedPts;
+
+			if (document.getElementById('stat-capacity-used')) {
+				document.getElementById('stat-capacity-used').innerText = `${usedPct}%`;
+				document.getElementById('stat-capacity-used').style.color = usedPct > 100 ? 'var(--red-text)' : usedPct === 100 ? 'var(--amber-text)' : 'var(--text-primary)';
+			}
+			if (document.getElementById('stat-capacity-pts')) {
+				document.getElementById('stat-capacity-pts').innerText = `${usedPts} / ${maxPts} pts`;
+			}
+			if (document.getElementById('stat-runway')) {
+				document.getElementById('stat-runway').innerText = `${runway} pts`;
+				document.getElementById('stat-runway').style.color = runway < 0 ? 'var(--red-text)' : runway === 0 ? 'var(--amber-text)' : 'var(--green-text)';
+			}
+			if (document.getElementById('stat-runway-label')) {
+				document.getElementById('stat-runway-label').innerText = runway < 0 ? 'over budget' : runway === 0 ? 'fully allocated' : 'buffer free';
 			}
 		}
 
@@ -1202,6 +2009,11 @@
 			if (viewId === 'roadmap-view'  && typeof renderRoadmapTimeline   === 'function') renderRoadmapTimeline();
 			if (viewId === 'document-view' && typeof renderDocumentView      === 'function') renderDocumentView();
 			if (viewId === 'matrix-view'   && typeof renderMatrixTable       === 'function') renderMatrixTable();
+			
+			if (viewId === 'learn-view') {
+				renderExampleItems();
+				setTimeout(() => initLearnPageObserver(), 100);
+			}
 		}
 
 
@@ -1448,7 +2260,7 @@
 					</div>
 					<div class="slider-group">
 						<div class="slider-header"><span>Confidence</span><span id="lbl-confidence-${item.id}">${item.confidence}%</span></div>
-						<div class="slider-wrapper"><input type="range" min="10" max="100" step="10" value="${item.confidence}" oninput="updateLiveSliderMatrixMetrics(${item.id}, 'confidence', this.value)"></div>
+						<div class="slider-wrapper"><input type="range" min="5" max="100" step="5" value="${item.confidence}" oninput="updateLiveSliderMatrixMetrics(${item.id}, 'confidence', this.value)"></div>
 					</div>
 
 					<div class="form-group" style="margin-top:12px; margin-bottom:12px;">
@@ -1584,8 +2396,8 @@
 				block.setAttribute('draggable', true);
 				block.innerHTML = `
 					<div style="max-width:70%;">
-						<div style="font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${sprint.name}</div>
-						<div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${sprint.allocatedItemIds.length} item${sprint.allocatedItemIds.length !== 1 ? 's' : ''}</div>
+						<div style="font-size:13px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${sprint.name}</div>
+						<div style="font-size:11px; color:var(--text-secondary); margin-top:4px;">${sprint.allocatedItemIds.length} item${sprint.allocatedItemIds.length !== 1 ? 's' : ''}</div>
 					</div>
 					<div style="display:flex; gap:6px;">
 						<button class="btn btn-secondary" style="padding:2px 6px; font-size:10px;" onclick="triggerRenameSprintArchivedBlock('${sprint.id}')">Rename</button>
@@ -1683,7 +2495,7 @@
 								return `
 									<div class="doc-item-row" style="font-size:12px; padding:6px 0;">
 										<div style="display:flex; justify-content:space-between; align-items:center;">
-											<strong>${item.name}</strong>
+											<span style="font-weight:500;">${item.name}</span>
 											<span style="color:${getRiceScoreColor(score)}; font-family:'Plus Jakarta Sans'; font-weight:700;">RICE ${score}</span>
 										</div>
 										${item.note ? `<div style="font-size:11px; color:var(--text-secondary); margin-top:3px; font-style:italic;">${item.note}</div>` : ''}
@@ -1738,7 +2550,7 @@
 					const score = calculateRICEScore(item.reach, item.impact, item.confidence, item.effort);
 					itemsHTML += `
 						<div class="doc-item-row">
-							<div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600;">
+							<div style="display:flex; justify-content:space-between; font-size:13px; font-weight:500;">
 								<span>${item.name}</span>
 								<span style="color:${getRiceScoreColor(score)}">RICE: ${score}</span>
 							</div>
@@ -1801,7 +2613,7 @@
 
 				row.innerHTML = `
 					<td>
-						<div style="font-weight:600;">${item.name}</div>
+						<div style="font-weight:500;">${item.name}</div>
 						<div style="font-size:11px; color:var(--text-secondary); ${shouldHideDesc ? 'display:none' : ''}">${item.desc || ''}</div>
 					</td>
 					<td>${item.reach}</td>
@@ -1812,6 +2624,73 @@
 					<td><span class="badge ${item.allocationStatus === 'Backlog' ? 'badge-neutral' : 'badge-success'}">${status}</span></td>
 				`;
 				tbody.appendChild(row);
+			});
+		}
+
+		function exportMatrixCSV() {
+			const headers = ['Item Name', 'Reach', 'Impact', 'Confidence (%)', 'Effort (pts)', 'RICE Score', 'Sprint Assignment'];
+			const rows = workspaceState.items.map(item => {
+				const score  = calculateRICEScore(item.reach, item.impact, item.confidence, item.effort);
+				const status = item.allocationStatus === 'Active Workspace Grid' ? 'In Progress' : item.allocationStatus;
+				return [
+					`"${item.name}"`,
+					item.reach,
+					item.impact,
+					item.confidence,
+					item.effort,
+					score,
+					`"${status}"`
+				].join(',');
+			});
+
+			const csv     = [headers.join(','), ...rows].join('\n');
+			const blob    = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+			const url     = URL.createObjectURL(blob);
+			const a       = document.createElement('a');
+			a.href        = url;
+			a.download    = (workspaceState.projectName || 'matrix') + '-rice-matrix.csv';
+			a.click();
+			URL.revokeObjectURL(url);
+		}
+
+		function exportMatrixXLSX() {
+			const data = [
+				['Item Name', 'Reach', 'Impact', 'Confidence (%)', 'Effort (pts)', 'RICE Score', 'Sprint Assignment'],
+				...workspaceState.items.map(item => {
+					const score  = calculateRICEScore(item.reach, item.impact, item.confidence, item.effort);
+					const status = item.allocationStatus === 'Active Workspace Grid' ? 'In Progress' : item.allocationStatus;
+					return [item.name, item.reach, item.impact, item.confidence, item.effort, score, status];
+				})
+			];
+
+			const ws  = XLSX.utils.aoa_to_sheet(data);
+			const wb  = XLSX.utils.book_new();
+			XLSX.utils.book_append_sheet(wb, ws, 'RICE Matrix');
+			XLSX.writeFile(wb, (workspaceState.projectName || 'matrix') + '-rice-matrix.xlsx');
+		}
+
+		function copyMatrixTable() {
+			const headers = ['Item Name', 'Reach', 'Impact', 'Confidence (%)', 'Effort (pts)', 'RICE Score', 'Sprint Assignment'];
+			const rows = workspaceState.items.map(item => {
+				const score  = calculateRICEScore(item.reach, item.impact, item.confidence, item.effort);
+				const status = item.allocationStatus === 'Active Workspace Grid' ? 'In Progress' : item.allocationStatus;
+				return [item.name, item.reach, item.impact, item.confidence, item.effort, score, status].join('\t');
+			});
+
+			const text = [headers.join('\t'), ...rows].join('\n');
+
+			navigator.clipboard.writeText(text).then(() => {
+				openModalWindow(
+					"Table Copied",
+					"The matrix has been copied to your clipboard. Paste it directly into Google Sheets or Excel and the columns will align correctly.",
+					[{ label: "Got it", classes: "btn-primary", click: () => closeModalWindow() }]
+				);
+			}).catch(() => {
+				openModalWindow(
+					"Copy Failed",
+					"Your browser blocked clipboard access. Try exporting as CSV instead.",
+					[{ label: "OK", classes: "btn-secondary", click: () => closeModalWindow() }]
+				);
 			});
 		}
 
@@ -1964,12 +2843,20 @@
 			}
 
 			if (box) {
-				document.getElementById('tour-title').innerText   = definition.title;
-				document.getElementById('tour-desc').innerText    = definition.desc;
+				document.getElementById('tour-title').innerText    = definition.title;
+				document.getElementById('tour-desc').innerText     = definition.desc;
 				document.getElementById('tour-next-btn').innerText = currentTourStep === tourStepsDefinition.length - 1 ? 'Finish Tour' : 'Next Step';
 				box.style.display = 'block';
-				box.style.top     = `${coords.bottom + window.scrollY + 12}px`;
-				box.style.left    = `${Math.min(coords.left + window.scrollX, window.innerWidth - 280)}px`;
+
+				const tooltipHeight = 120;
+				const spaceBelow    = window.innerHeight - coords.bottom;
+				const spaceAbove    = coords.top;
+				const placeAbove    = spaceBelow < tooltipHeight + 20 && spaceAbove > tooltipHeight + 20;
+
+				box.style.top  = placeAbove
+					? `${coords.top + window.scrollY - tooltipHeight - 12}px`
+					: `${coords.bottom + window.scrollY + 12}px`;
+				box.style.left = `${Math.min(coords.left + window.scrollX, window.innerWidth - 280)}px`;
 			}
 		}
 
@@ -1983,8 +2870,14 @@
 				localStorage.setItem('RICE_TOUR_COMPLETION_FLAG_MAP', 'COMPLETED');
 				openModalWindow(
 					"You're all set!",
-					"You're ready to start building. Clear the sample data whenever you like and start mapping out your product roadmap.",
-					[{ label: "Let's go", classes: "btn-primary", click: () => closeModalWindow() }]
+					"You're ready to start building. Not sure where to begin? Visit the Learn RICE page for a plain-English walkthrough and a sample workspace you can load straight into the tool.",
+					[
+						{ label: "Learn RICE first", classes: "btn-secondary", click: () => {
+							closeModalWindow();
+							switchView('learn-view', document.getElementById('step-nav-learn'));
+						}},
+						{ label: "Let's go", classes: "btn-primary", click: () => closeModalWindow() }
+					]
 				);
 			}
 		}
@@ -2003,6 +2896,138 @@
 		function toggleThemeMode() {
 			document.body.classList.toggle('light-theme');
 			localStorage.setItem('THEME_PREFERENCE_SETTING', document.body.classList.contains('light-theme') ? 'LIGHT' : 'DARK');
+		}
+
+		// ==========================================
+		// LEARN RICE PAGE
+		// ==========================================
+
+		const exampleItems = [
+			{ name: "Fix White Screen Checkout Bug",  desc: "Fixes a bug blocking 12% of users at checkout on older Android devices.", reach: 7,  impact: 8, confidence: 95, effort: 4, score: 13.30, sprint: "Sprint 1" },
+			{ name: "Refactor Inventory Database",     desc: "Internal upgrade to prevent a platform crash during Black Friday traffic.", reach: 10, impact: 9, confidence: 90, effort: 7, score: 11.57, sprint: "Sprint 1" },
+			{ name: "WhatsApp Checkout Bot",           desc: "Lets merchants receive orders and payments directly through WhatsApp.", reach: 7,  impact: 6, confidence: 50, effort: 8, score: 2.63,  sprint: "Sprint 2" },
+			{ name: "Multi-Currency Wallet",           desc: "Allows merchants to transact in multiple currencies across borders.", reach: 2,  impact: 8, confidence: 60, effort: 6, score: 1.60,  sprint: "Sprint 2" },
+			{ name: "AI Inventory Predictor",          desc: "An AI feature predicting what stock a merchant should reorder.", reach: 1,  impact: 3, confidence: 40, effort: 9, score: 0.13,  sprint: "Sprint 3" },
+		];
+
+		function renderExampleItems() {
+			const grid = document.getElementById('example-items-grid');
+			if (!grid) return;
+			grid.innerHTML = '';
+
+			exampleItems.forEach((item, idx) => {
+				const card = document.createElement('div');
+				card.className = 'example-item-card';
+				card.style.transitionDelay = `${idx * 80}ms`;
+
+				const reachPct  = (item.reach / 10) * 100;
+				const impactPct = (item.impact / 10) * 100;
+				const confPct   = item.confidence;
+				const effortPct = (item.effort / 9) * 100;
+				const color     = getRiceScoreColor(item.score);
+				const isSelected = item.sprint === 'Sprint 1';
+
+				card.innerHTML = `
+					<div class="example-item-top">
+						<div>
+							<div class="example-item-name">${item.name}</div>
+							<div class="example-item-desc">${item.desc}</div>
+						</div>
+						<div>
+							<div class="example-rice-score" style="color:${color}">${item.score}</div>
+							<div style="font-size:10px; text-align:right; color:var(--text-tertiary); margin-top:2px;">RICE</div>
+						</div>
+					</div>
+					<div class="example-bars">
+						<div class="example-bar-group">
+							<div class="example-bar-label">Reach</div>
+							<div class="example-bar-track"><div class="example-bar-fill" style="width:0%" data-width="${reachPct}%"></div></div>
+							<div class="example-bar-val">${item.reach}/10</div>
+						</div>
+						<div class="example-bar-group">
+							<div class="example-bar-label">Impact</div>
+							<div class="example-bar-track"><div class="example-bar-fill" style="width:0%" data-width="${impactPct}%"></div></div>
+							<div class="example-bar-val">${item.impact}/10</div>
+						</div>
+						<div class="example-bar-group">
+							<div class="example-bar-label">Confidence</div>
+							<div class="example-bar-track"><div class="example-bar-fill" style="width:0%" data-width="${confPct}%"></div></div>
+							<div class="example-bar-val">${item.confidence}%</div>
+						</div>
+						<div class="example-bar-group">
+							<div class="example-bar-label">Effort</div>
+							<div class="example-bar-track"><div class="example-bar-fill" style="width:0%" data-width="${effortPct}%" style="background:var(--text-tertiary)"></div></div>
+							<div class="example-bar-val">${item.effort} pts</div>
+						</div>
+					</div>
+					<div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center;">
+						<span class="badge ${isSelected ? 'badge-success' : 'badge-neutral'}">${item.sprint}</span>
+						${isSelected ? '<span style="font-size:11px; color:var(--green-text); font-weight:600;">✓ Selected</span>' : '<span style="font-size:11px; color:var(--text-tertiary);">Deferred</span>'}
+					</div>
+				`;
+				grid.appendChild(card);
+			});
+		}
+
+		function toggleRiceCard(el) {
+			el.classList.toggle('open');
+		}
+
+		function initLearnPageObserver() {
+			const observer = new IntersectionObserver((entries) => {
+				entries.forEach(entry => {
+					if (!entry.isIntersecting) return;
+					const el = entry.target;
+
+					if (el.classList.contains('rice-letter-card') ||
+						el.classList.contains('example-item-card') ||
+						el.classList.contains('checklist-step') ||
+						el.classList.contains('formula-reveal') ||
+						el.classList.contains('decision-summary')) {
+						el.classList.add('visible');
+
+						// Animate bars inside example cards
+						el.querySelectorAll('.example-bar-fill').forEach(bar => {
+							bar.style.width = bar.dataset.width;
+						});
+					}
+					observer.unobserve(el);
+				});
+			}, { threshold: 0.15 });
+
+			document.querySelectorAll(
+				'.rice-letter-card, .example-item-card, .checklist-step, .formula-reveal, .decision-summary'
+			).forEach(el => observer.observe(el));
+		}
+
+		function downloadSampleJSON() {
+			const sample = {
+				projectName: "VendSync Q3 Sprint",
+				projectDesc: "B2B SaaS platform for African merchants. Q3 prioritisation exercise using RICE.",
+				capacityConstraint: 15,
+				backlogLocked: true,
+				matrixSortField: "score",
+				items: [
+					{ id: 1, name: "WhatsApp Checkout Bot", desc: "Lets merchants receive orders and payments directly through WhatsApp.", effort: 8, reach: 7, impact: 6, confidence: 50, note: "60% of merchants want this but engineering confidence is only 50%. High complexity on a payment-critical path. Deferred to Sprint 2.", allocationStatus: "Sprint 2: Growth Recovery" },
+					{ id: 2, name: "Refactor Inventory Database", desc: "Internal upgrade to the database to prevent crashes under high traffic.", effort: 7, reach: 10, impact: 9, confidence: 90, note: "Lead Engineer confirmed crash risk ahead of Black Friday. Highest priority: affects every user if ignored.", allocationStatus: "Sprint 1: Stability" },
+					{ id: 3, name: "Multi-Currency Wallet", desc: "Allows merchants to send and receive payments in multiple currencies.", effort: 6, reach: 2, impact: 8, confidence: 60, note: "Only 5% of users transact cross-border. Impact tied to one enterprise deal worth $50k MRR. Deferred to Sprint 2 once platform is stable.", allocationStatus: "Sprint 2: Growth Recovery" },
+					{ id: 4, name: "Fix White Screen Checkout Bug", desc: "Fixes a bug that shows a blank screen when users on older Android devices try to pay.", effort: 4, reach: 7, impact: 8, confidence: 95, note: "12% of users hit this bug at checkout. 500+ weekly support tickets. Highest RICE score at lowest cost. Selected for Sprint 1.", allocationStatus: "Sprint 1: Stability" },
+					{ id: 5, name: "AI Inventory Predictor", desc: "An AI feature that predicts what stock a merchant should reorder based on past sales.", effort: 9, reach: 1, impact: 3, confidence: 40, note: "Zero user requests. No market validation. CEO saw AI on LinkedIn and promised investors. Lowest RICE score. Deferred to Sprint 3 pending validation.", allocationStatus: "Sprint 3: Strategic Bets" }
+				],
+				sprints: [
+					{ id: "sprint-1", name: "Sprint 1: Stability", allocatedItemIds: [2, 4] },
+					{ id: "sprint-2", name: "Sprint 2: Growth Recovery", allocatedItemIds: [1, 3] },
+					{ id: "sprint-3", name: "Sprint 3: Strategic Bets", allocatedItemIds: [5] }
+				]
+			};
+
+			const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(sample, null, 4));
+			const a = document.createElement('a');
+			a.setAttribute("href", dataStr);
+			a.setAttribute("download", "vendsync-sample.json");
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
 		}
 
     </script>
