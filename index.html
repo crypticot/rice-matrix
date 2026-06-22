@@ -133,7 +133,7 @@
             background-color: var(--surface-primary);
             border-right: 1px solid var(--border-light);
             z-index: 100;
-            overflow: hidden;
+            overflow: visible;
             transition: width 220ms cubic-bezier(0.4, 0, 0.2, 1);
         }
 
@@ -180,10 +180,7 @@
             color: var(--text-primary);
         }
         #collapse-icon {
-            transition: transform 220ms var(--ease-default);
-        }
-        aside.collapsed #collapse-icon {
-            transform: rotate(180deg);
+            transition: none;
         }
 
         .sidebar-mini-logo {
@@ -214,7 +211,7 @@
 			font-size: 15px;
 			font-weight: 700;
 			white-space: nowrap;
-			overflow: hidden;
+			overflow: visible;
 			text-overflow: ellipsis;
 			max-width: 180px; /* adjust to fit your sidebar comfortably */
 		}
@@ -223,7 +220,7 @@
             font-size: 12px;
             color: var(--text-secondary);
             margin-top: 4px;
-            overflow: hidden;
+            overflow: visible;
             text-overflow: ellipsis;
             display: -webkit-box;
             -webkit-line-clamp: 2;
@@ -294,6 +291,13 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 32px;
+        }
+		
+		#backlog-view .view-header,
+        #backlog-view .backlog-wrapper {
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
         }
 
         .view-title h2 {
@@ -776,25 +780,40 @@
 			top: 0; left: 0; right: 0; bottom: 0;
 			background: #F5F4F0;
 			z-index: 9999;
-			align-items: center;
+			align-items: flex-start;
 			justify-content: center;
-			padding: 24px;
+			padding: 32px 20px;
+			overflow-y: auto;
+			-webkit-overflow-scrolling: touch;
 		}
 
 		.mobile-warning-card {
 			background: #FFFFFF;
-			border: 1px solid rgba(17,17,16,0.08);
+			border: 1px solid rgba(17,17,16,0.12);
 			border-radius: 20px;
 			padding: 32px 24px;
-			max-width: 360px;
+			max-width: 320px;
 			width: 100%;
 			text-align: center;
-			box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+			box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+			margin: auto;
+		}
+
+		.mobile-warning-card h2 {
+			color: #111110 !important;
+		}
+
+		.mobile-warning-card p {
+			color: #3a3a38 !important;
 		}
 
 		@media (max-width: 768px) {
 			.mobile-warning-overlay {
 				display: flex;
+			}
+			body {
+				overflow-x: hidden;
+				max-width: 100vw;
 			}
 		}
 		
@@ -1214,6 +1233,44 @@
 			margin: 0 0 72px;
 			max-width: 780px;
 		}
+		
+		/* --- Custom Tooltips --- */
+        [data-tooltip] {
+            position: relative;
+        }
+        [data-tooltip]::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            left: calc(100% + 12px);
+            top: 50%;
+            transform: translateY(-50%);
+            background: #111110;
+            color: #FFFFFF;
+            font-family: 'Outfit', sans-serif;
+            font-size: 12px;
+            font-weight: 400;
+            line-height: 1.5;
+            padding: 8px 12px;
+            border-radius: 8px;
+            white-space: nowrap;
+            max-width: 220px;
+            white-space: normal;
+            width: max-content;
+            max-width: 200px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 150ms ease, transform 150ms ease;
+            transform: translateY(-50%) translateX(-4px);
+            z-index: 10000;
+        }
+        [data-tooltip]:hover::after {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0);
+        }
+        aside.collapsed [data-tooltip]::after {
+            left: calc(100% + 16px);
+        }
     </style>
 </head>
 <body>
@@ -1222,8 +1279,11 @@
 		<div class="mobile-warning-card">
 			<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom:16px; color:#9A5C0A;"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
 			<h2 style="font-family:'Plus Jakarta Sans',sans-serif; font-size:18px; font-weight:700; margin-bottom:8px;">Desktop Recommended</h2>
-			<p style="font-size:13px; color:#6B6B68; line-height:1.6; margin-bottom:20px;">This tool is built for desktop use. The Sprint Builder, Matrix Table, and Roadmap views need more screen space than your current device provides.</p>
-			<button onclick="document.getElementById('mobile-warning').style.display='none'" style="font-family:'Plus Jakarta Sans',sans-serif; font-size:13px; font-weight:600; padding:8px 20px; border-radius:8px; border:none; background:#111110; color:#fff; cursor:pointer;">Continue Anyway</button>
+			<p style="font-size:13px; color:#6B6B68; line-height:1.6; margin-bottom:20px;">This tool is best used on a desktop browser. For the best experience on mobile, open your browser menu and enable <strong>Desktop Site</strong> mode.</p>
+			<div style="display:flex; flex-direction:column; gap:10px;">
+				<button onclick="forceMobileDesktopView()" style="font-family:'Plus Jakarta Sans',sans-serif; font-size:13px; font-weight:600; padding:8px 20px; border-radius:8px; border:none; background:#111110; color:#fff; cursor:pointer;">View Desktop Layout</button>
+				<button onclick="document.getElementById('mobile-warning').style.display='none'" style="font-family:'Plus Jakarta Sans',sans-serif; font-size:13px; font-weight:500; padding:8px 20px; border-radius:8px; border:1px solid rgba(17,17,16,0.15); background:transparent; color:#6B6B68; cursor:pointer;">Continue Anyway</button>
+			</div>
 		</div>
 	</div>
 
@@ -1236,82 +1296,79 @@
             <div class="sidebar-mini-logo">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
             </div>
-            <button type="button" class="sidebar-collapse-btn" onclick="toggleSidebarCollapse()" title="Collapse/Expand Menu" aria-label="Collapse/Expand Menu">
-                <svg id="collapse-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="11 17 6 12 11 7"/><line x1="18" y1="19" x2="18" y2="5"/></svg>
+            <button type="button" class="sidebar-collapse-btn" onclick="toggleSidebarCollapse()" data-tooltip="Collapse/Expand Menu" aria-label="Collapse/Expand Menu">
+                <svg id="collapse-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                    <line x1="9" y1="3" x2="9" y2="21"/>
+                </svg>
             </button>
         </div>
 
 
         <nav class="sidebar-nav">
-			<div class="nav-item" onclick="switchView('learn-view', this)" id="step-nav-learn" title="Learn RICE">
+			<div class="nav-item" onclick="switchView('learn-view', this)" id="step-nav-learn" data-tooltip="Learn RICE">
 				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
 				<span class="collapse-hide">Learn RICE</span>
 			</div>
-            <div class="nav-item active" onclick="switchView('setup-view', this)" id="step-nav-setup" title="Project Setup">
+            <div class="nav-item active" onclick="switchView('setup-view', this)" id="step-nav-setup" data-tooltip="Project Setup">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                 <span class="collapse-hide">Project Setup</span>
             </div>
-            <div class="nav-item" onclick="switchView('backlog-view', this)" id="step-nav-backlog" title="Backlog Builder">
+            <div class="nav-item" onclick="switchView('backlog-view', this)" id="step-nav-backlog" data-tooltip="Backlog Builder">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
                 <span class="collapse-hide">Backlog Builder</span>
             </div>
-            <div class="nav-item" onclick="switchView('builder-view', this)" id="step-nav-builder" title="Sprint Builder">
+            <div class="nav-item" onclick="switchView('builder-view', this)" id="step-nav-builder" data-tooltip="Sprint Builder">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
                 <span class="collapse-hide">Sprint Builder</span>
             </div>
-            <div class="nav-item" onclick="switchView('roadmap-view', this)" id="step-nav-roadmap" title="Roadmap View">
+            <div class="nav-item" onclick="switchView('roadmap-view', this)" id="step-nav-roadmap" data-tooltip="Roadmap View">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l6 3 6-3v13l-6 3-6-3z"/><polyline points="9 5 3 8 3 21 9 18"/><line x1="15" y1="8" x2="15" y2="21"/></svg>
                 <span class="collapse-hide">Roadmap View</span>
             </div>
-            <div class="nav-item" onclick="switchView('document-view', this)" title="Full Document">
+            <div class="nav-item" onclick="switchView('document-view', this)" data-tooltip="Full Document">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                 <span class="collapse-hide">Full Document</span>
             </div>
-            <div class="nav-item" onclick="switchView('matrix-view', this)" title="Matrix Table">
+            <div class="nav-item" onclick="switchView('matrix-view', this)" data-tooltip="Matrix Table">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
                 <span class="collapse-hide">Matrix Table</span>
             </div>
         </nav>
         
         <div class="sidebar-utilities" id="step-sidebar-utilities">
-            <label class="utility-row" title="Hides short descriptions in the table to give you a clean, high-density view of your scores.">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                <span class="collapse-hide" style="margin-right: 8px;">Compact Matrix Mode</span>
-                <input type="checkbox" id="setting-hide-desc" style="margin-left: auto;" onchange="renderMatrixTable(); renderDocumentView();">
-            </label>
-
-            <div class="utility-row" onclick="triggerExportJSON()" title="Downloads a tiny backup file of your workspace to your computer. Use this to save your progress or share your roadmap.">
+            <div class="utility-row" onclick="triggerExportJSON()" data-tooltip="Downloads a tiny backup file of your workspace to your computer. Use this to save your progress or share your roadmap.">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 <span class="collapse-hide">Backup Project</span>
             </div>
 
-            <div class="utility-row" onclick="document.getElementById('import-file').click()" title="Upload a previously saved backup file to instantly restore your features, scores, and sprints.">
+            <div class="utility-row" onclick="document.getElementById('import-file').click()" data-tooltip="Upload a previously saved backup file to instantly restore your features, scores, and sprints.">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 <span class="collapse-hide">Restore Backup</span>
             </div>
             <input type="file" id="import-file" style="display:none" onchange="triggerImportJSON(event)">
 
-            <div class="utility-row reset-trigger" title="Reset the workspace and start afresh" onclick="resetWorkspace()">
+            <div class="utility-row reset-trigger" data-tooltip="Reset the workspace and start afresh" onclick="resetWorkspace()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                 <span class="collapse-hide">Reset Workspace</span>
             </div>
             
-            <div class="utility-row" title="Switch between light and dark modes" onclick="toggleThemeMode()">
+            <div class="utility-row" data-tooltip="Switch between light and dark modes" onclick="toggleThemeMode()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
                 <span class="collapse-hide">Switch Theme Look</span>
             </div>
         </div>
 
         <div class="sidebar-footer-uniform">
-            <div class="utility-row" onclick="startTour(true)" title="Quick Tour Guide">
+            <div class="utility-row" onclick="startTour(true)" data-tooltip="Quick Tour Guide">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 <span class="collapse-hide">Quick Tour Guide</span>
             </div>
 
-            <div class="utility-row creator-row" title="Crafted by COTworks">
+            <a href="https://crypticot.github.io/cotworks-portfolio/" target="_blank" class="utility-row creator-row" data-tooltip="Visit COTworks portfolio" style="text-decoration:none;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                <span class="collapse-hide">Crafted by <a href="https://crypticot.github.io/cotworks-portfolio/" target="_blank" onclick="event.stopPropagation();">COTworks</a></span>
-            </div>
+                <span class="collapse-hide">Crafted by <strong>COTworks</strong></span>
+            </a>
         </div>
     </aside>
 
@@ -1327,7 +1384,8 @@
                 <div class="card">
                     <div class="form-group">
                         <label>Product / Project Name</label>
-                        <input type="text" id="setup-name" class="form-control" placeholder="COTworks Website Build" oninput="syncSetupData()">
+                        <input type="text" id="setup-name" class="form-control" placeholder="COTworks Website Build" oninput="syncSetupData(); updateNameCounter()">
+                        <div id="name-counter" style="font-size:11px; color:var(--text-tertiary); margin-top:4px; text-align:right;">0 / 60</div>
                     </div>
                     <div class="form-group">
                         <label>Short Description</label>
@@ -1457,7 +1515,13 @@
                     <h2 id="doc-project-title">Project Blueprint</h2>
                     <p id="doc-project-desc-sub" style="font-size:14px; color:var(--text-secondary); margin-top:4px;"></p>
                 </div>
-                <button class="btn btn-primary" onclick="downloadViewAsPDF('document-layout-target', 'document')">Download PDF</button>
+                <div style="display:flex; gap:12px; align-items:center;">
+                    <label id="doc-compact-label" style="display:flex; align-items:center; gap:6px; font-size:12px; font-family:'Plus Jakarta Sans',sans-serif; font-weight:500; color:var(--text-secondary); cursor:pointer; user-select:none;">
+                        <input type="checkbox" id="setting-hide-desc-doc" onchange="syncCompactMode(this);">
+                        Compact Mode
+                    </label>
+                    <button class="btn btn-primary" onclick="downloadViewAsPDF('document-layout-target', 'document')">Download PDF</button>
+                </div>
             </div>
             <div id="document-layout-target" class="card" style="padding:40px; box-shadow:none; border-color:var(--border-medium);">
                 </div>
@@ -1468,11 +1532,15 @@
                 <div class="view-title">
                     <h2>Matrix Analytics Table</h2>
                 </div>
-                <div style="display:flex; gap:8px;">
-					<button class="btn btn-secondary" onclick="exportMatrixCSV()">Export CSV</button>
-					<button class="btn btn-secondary" onclick="exportMatrixXLSX()">Export XLSX</button>
-					<button class="btn btn-secondary" onclick="copyMatrixTable()">Copy Table</button>
-				</div>
+                <div style="display:flex; gap:12px; align-items:center;">
+                    <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-family:'Plus Jakarta Sans',sans-serif; font-weight:500; color:var(--text-secondary); cursor:pointer; user-select:none;">
+                        <input type="checkbox" id="setting-hide-desc" onchange="syncCompactMode(this);">
+                        Compact Mode
+                    </label>
+                    <button class="btn btn-secondary" onclick="exportMatrixCSV()">Export CSV</button>
+                    <button class="btn btn-secondary" onclick="exportMatrixXLSX()">Export XLSX</button>
+                    <button class="btn btn-secondary" onclick="copyMatrixTable()">Copy Table</button>
+                </div>
             </div>
             <div style="overflow-x:auto;">
                 <table class="matrix-table">
@@ -1960,6 +2028,7 @@
 			}
 
 			document.getElementById('setup-name').value     = workspaceState.projectName        || '';
+			if (typeof updateNameCounter === 'function') updateNameCounter();
 			document.getElementById('setup-desc').value     = workspaceState.projectDesc        || '';
 			document.getElementById('setup-capacity').value = workspaceState.capacityConstraint || 15;
 
@@ -2026,6 +2095,31 @@
 			workspaceState.projectDesc = document.getElementById('setup-desc').value;
 			saveWorkspaceState();
 		}
+		
+		function updateNameCounter() {
+            const val = document.getElementById('setup-name').value;
+            const counter = document.getElementById('name-counter');
+            if (!counter) return;
+            const len = val.length;
+            counter.innerText = `${len} / 60`;
+            if (len > 60) {
+                counter.style.color = 'var(--red-text)';
+            } else if (len > 48) {
+                counter.style.color = 'var(--amber-text)';
+            } else {
+                counter.style.color = 'var(--text-tertiary)';
+            }
+        }
+		
+		function syncCompactMode(source) {
+            const matrix = document.getElementById('setting-hide-desc');
+            const doc    = document.getElementById('setting-hide-desc-doc');
+            if (!matrix || !doc) return;
+            matrix.checked = source.checked;
+            doc.checked    = source.checked;
+            renderMatrixTable();
+            renderDocumentView();
+        }
 
 		function verifyCapacityAdjustment() {
 			const targetVal = parseInt(document.getElementById('setup-capacity').value) || 15;
@@ -2897,6 +2991,12 @@
 			document.body.classList.toggle('light-theme');
 			localStorage.setItem('THEME_PREFERENCE_SETTING', document.body.classList.contains('light-theme') ? 'LIGHT' : 'DARK');
 		}
+		
+		function forceMobileDesktopView() {
+            const meta = document.querySelector('meta[name="viewport"]');
+            if (meta) meta.setAttribute('content', 'width=1280');
+            document.getElementById('mobile-warning').style.display = 'none';
+        }
 
 		// ==========================================
 		// LEARN RICE PAGE
