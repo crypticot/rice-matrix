@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RICE Prioritization Planner</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23ECECE9'/%3E%3Cpath d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5' fill='%2314141A' transform='translate(5.25,5.25) scale(0.5625)'/%3E%3C/svg%3E"/>
+<meta name="description" content="RICE Prioritization Planner. Turn a messy product backlog into a defensible, sprint-by-sprint roadmap using the RICE framework.">
+<meta name="theme-color" content="#14141A">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://crypticot.github.io/rice-matrix/">
+<meta property="og:title" content="RICE Prioritization Planner">
+<meta property="og:description" content="Score, sequence, and present a sprint roadmap using Reach, Impact, Confidence, and Effort.">
+<meta property="og:image" content="https://crypticot.github.io/rice-matrix/rice-matrix.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
@@ -754,24 +762,24 @@ img{display:block;max-width:100%}
   </nav>
 
   <div class="sidebar-footer">
-    <button class="collapse-btn" onclick="toggleSidebar()">
+    <button class="collapse-btn" onclick="toggleSidebar()" aria-label="Toggle sidebar">
       <svg class="collapse-icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 9l-3 3 3 3"/></svg>
       <span class="nav-label">Collapse</span>
     </button>
-    <button class="collapse-btn" onclick="toggleTheme()" style="margin-top:2px">
+    <button class="collapse-btn" onclick="toggleTheme()" style="margin-top:2px" aria-label="Switch theme">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 009 9 9 9 0 11-9-9z"/></svg>
       <span class="nav-label">Switch Theme</span>
     </button>
-    <button class="collapse-btn" onclick="triggerExportJSON()" style="margin-top:2px">
+    <button class="collapse-btn" onclick="triggerExportJSON()" style="margin-top:2px" aria-label="Save project">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span class="nav-label">Save Project</span>
     </button>
-    <label class="collapse-btn" style="margin-top:2px;cursor:pointer">
+    <label class="collapse-btn" style="margin-top:2px;cursor:pointer" aria-label="Load project">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       <span class="nav-label">Load Project</span>
       <input type="file" id="import-file" accept=".json" style="display:none" onchange="triggerImportJSON(event)"/>
     </label>
-    <button class="collapse-btn" onclick="startTour(true)" style="margin-top:2px">
+    <button class="collapse-btn" onclick="startTour(true)" style="margin-top:2px" aria-label="Start guided tour">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       <span class="nav-label">Quick Tour</span>
     </button>
@@ -781,7 +789,7 @@ img{display:block;max-width:100%}
     </button>
     <a class="cotworks-link" href="https://crypticot.github.io/cotworks-portfolio/" target="_blank" style="margin-top:8px">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-      <span class="nav-label">Curated by COTworks</span>
+      <span class="nav-label">Created by COTworks</span>
     </a>
   </div>
 </aside>
@@ -1186,6 +1194,7 @@ img{display:block;max-width:100%}
 // STATE
 // ══════════════════════════════════════════════════════════════════════════
 let ws = {
+  version: 1,
   projectName:'COTworks Website Build',
   projectDesc:'Strategic priority scoring matrix for Q1.',
   capacity:15,
@@ -1214,7 +1223,11 @@ document.addEventListener('DOMContentLoaded', () => {
 // PERSISTENCE
 // ══════════════════════════════════════════════════════════════════════════
 function saveState() {
-  localStorage.setItem('RICE_WS', JSON.stringify(ws));
+  try {
+    localStorage.setItem('RICE_WS', JSON.stringify(ws));
+  } catch (e) {
+    showToast("Couldn't save — your browser's storage may be full or blocked");
+  }
   syncSidebarName();
   updateStats();
 }
